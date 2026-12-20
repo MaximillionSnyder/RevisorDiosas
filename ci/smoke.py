@@ -148,6 +148,62 @@ def wait_for(text: str, *, contains: bool = False, timeout: int = 40) -> None:
     log(f"OK texto: {text!r}")
 
 
+def screen_size():
+    out = adb("shell", "wm", "size")
+    match = re.search(r"(\d+)x(\d+)", out)
+    if not match:
+        raise SmokeError(f"no pude leer el tamaño de pantalla: {out!r}")
+    return int(match.group(1)), int(match.group(2))
+
+
+def is_visible(node: ET.Element) -> bool:
+    center = node_center(node)
+    if not center:
+        return False
+    _, height = screen_size()
+    return 80 <= center[1] <= height - 150
+
+
+def swipe_content(up: bool = True) -> None:
+    width, height = screen_size()
+    x = width // 2
+    if up:
+        start, end = int(height * 0.70), int(height * 0.32)
+    else:
+        start, end = int(height * 0.32), int(height * 0.70)
+    adb("shell", "input", "swipe", str(x), str(start), str(x), str(end), "350")
+    time.sleep(0.8)
+
+
+def wait_scrolling(
+    text: str,
+    *,
+    contains: bool = False,
+    timeout: int = 40,
+    direction: str = "down",
+    max_swipes: int = 7,
+) -> ET.Element:
+    """Busca un texto visible; si está fuera de pantalla, hace scroll."""
+    deadline = time.time() + timeout
+    for attempt in range(max_swipes + 1):
+        nodes = matching_nodes(text, contains=contains)
+        visible = [node for node in nodes if is_visible(node)]
+        if visible:
+            log(f"visible tras {attempt} scroll(s): {text!r}")
+            return visible[0]
+        if time.time() >= deadline:
+            break
+        if attempt < max_swipes:
+            swipe_content(up=(direction == "down"))
+            time.sleep(0.4)
+    raise SmokeError(f"no apareció visible tras hacer scroll: {text!r} (contains={contains})")
+
+
+def tap_scrolling(text: str, *, contains: bool = False, timeout: int = 40, direction: str = "down") -> None:
+    node = wait_scrolling(text, contains=contains, timeout=timeout, direction=direction)
+    tap_node(node)
+
+
 def read_prefs() -> dict:
     raw = adb("shell", "run-as", PKG, "cat", "shared_prefs/revisora_diosas.xml", check=False, timeout=20)
     if not raw.strip().startswith("<"):
@@ -210,15 +266,15 @@ def main() -> int:
         screenshot("01-inicio.png")
 
         # 2. Iniciar y avanzar con los botones de la app.
-        tap("Iniciar carrera")
+        tap_scrolling("Iniciar carrera")
         wait_for("TURNO ACTUAL", timeout=30)
-        wait_for("Marca lo que pasó en el turno 1")
+        wait_scrolling("Marca lo que pasó en el turno 1")
         check_turn(1)
         screenshot("02-carrera-turno-1.png")
 
         for expected in (2, 3):
-            tap("+1 Turno")
-            wait_for(f"Marca lo que pasó en el turno {expected}")
+            tap_scrolling("+1 Turno")
+            wait_scrolling(f"Marca lo que pasó en el turno {expected}")
             check_turn(expected)
         screenshot("03-carrera-turno-3.png")
 
@@ -278,13 +334,14 @@ def main() -> int:
         adb("shell", "am", "force-stop", PKG)
         adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
         wait_for("TURNO ACTUAL", timeout=45)
-        wait_for("Marca lo que pasó en el turno 7")
-        wait_for("2 entreno · 1 carrera · 0 otro", contains=True)
-        wait_for("3 turnos · racha actual 2", contains=True)
         screenshot("10-carrera-turno-7.png")
+        wait_scrolling("Marca lo que pasó en el turno 7")
+        wait_scrolling("2 entreno · 1 carrera · 0 otro", contains=True)
+        wait_scrolling("3 turnos · racha actual 2", contains=True)
+        screenshot("10b-resumen.png")
 
-        # 5. Diálogo de edición de un turno desde el mapa.
-        tap("Turno 3, doble x2 carrera", contains=True)
+        # 5. Diálogo de edición de un turno desde el mapa (hay que bajar hasta él).
+        tap_scrolling("Turno 3, doble x2 carrera", contains=True)
         wait_for("Guardar turno", timeout=25)
         wait_for("Turno 3")
         screenshot("11-dialogo-turno.png")
@@ -300,28 +357,29 @@ def main() -> int:
         # 7. Reinicio desde la app (con confirmación): archiva la carrera.
         tap("Carrera")
         wait_for("TURNO ACTUAL")
-        tap("Iniciar")
+        tap_scrolling("Iniciar")
         wait_for("¿Iniciar una nueva carrera?", timeout=20)
         screenshot("13-confirmar-reinicio.png")
         tap("Iniciar nueva")
-        wait_for("Marca lo que pasó en el turno 1", timeout=25)
+        wait_scrolling("Marca lo que pasó en el turno 1", timeout=25)
         check_turn(1)
         expect(len(history_runs(read_prefs())) == 1, "la carrera anterior quedó archivada")
         screenshot("14-nueva-carrera.png")
 
         # 8. Historial con una carrera y detalle expandido.
         tap("Historial")
-        wait_for("TURNO 7/78", timeout=25)
+        wait_for("Carreras guardadas", timeout=25)
+        wait_scrolling("TURNO 7/78", timeout=25)
         screenshot("15-historial.png")
         tap("TURNO 7/78")
-        wait_for("MAPA DE LA CARRERA", timeout=25)
+        wait_scrolling("MAPA DE LA CARRERA", timeout=25)
         screenshot("16-historial-detalle.png")
 
         # 9. Guía.
         tap("Guía")
         wait_for("Todo lo que necesitas saber", timeout=25)
-        wait_for("Los 78 turnos")
         screenshot("17-guia.png")
+        wait_scrolling("Los 78 turnos", timeout=25)
         size = adb("shell", "wm", "size").strip()
         match = re.search(r"(\d+)x(\d+)", size)
         if match:
