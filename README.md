@@ -69,12 +69,12 @@ Además del flotante, la app trae un widget de inicio clásico de 4×2 con los m
 <table>
   <tr>
     <td align="center"><img src="docs/verificacion/capturas/flotante.png" width="270" alt="Widget flotante activo sobre la app"><br><sub>Widget flotante en un POCO X6 Pro 5G</sub></td>
+    <td align="center"><img src="docs/verificacion/capturas/flotante-inicio.png" width="270" alt="Widget flotante flotando sobre otra app"><br><sub>Flotando sobre el inicio (emulador)</sub></td>
     <td align="center"><img src="docs/verificacion/capturas/flotante-burbuja.png" width="270" alt="Widget flotante colapsado en un rombo"><br><sub>Colapsado en el rombo de 58 dp</sub></td>
-    <td align="center"><img src="docs/verificacion/capturas/carrera.png" width="270" alt="Pantalla Carrera"><br><sub>Pestaña Carrera</sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/verificacion/capturas/carrera.png" width="270" alt="Pantalla Carrera"><br><sub>Pestaña Carrera</sub></td>
     <td align="center"><img src="docs/verificacion/capturas/resumen.png" width="270" alt="Resumen de la carrera"><br><sub>Resumen y mapa</sub></td>
-    <td align="center"><img src="docs/verificacion/capturas/historial.png" width="270" alt="Historial"><br><sub>Historial con promedios</sub></td>
     <td align="center"><img src="docs/verificacion/capturas/guia.png" width="270" alt="Guía de Grandmasters"><br><sub>Guía integrada</sub></td>
   </tr>
 </table>
@@ -187,7 +187,8 @@ La app se compila con JDK 17, Gradle 9.5.0, AGP 9.3.0, SDK de Android 37 y build
 - No hay «x2 Otro» en el widget (sí en la app).
 - Algunos fabricantes (HyperOS/MIUI incluidos) añaden permisos extra de ventanas emergentes en segundo plano o autostart; si el panel desaparece al salir de la app, hay que activarlos en Ajustes.
 - La rotación con el panel abierto recoloca y limita la posición, pero el panel está pensado para usarse en vertical como el juego.
-- La comprobación visual final en el teléfono se documenta en [docs/verificacion.md](docs/verificacion.md). El CI valida compilación, tests, lint, firma y el flujo completo en emulador.
+- El widget de inicio 4×2 (opcional) se probó en el host de vista previa del CI y en la vista previa real del teléfono, pero no se dejó añadido al launcher en la prueba final; el widget flotante sí se probó en el launcher de HyperOS.
+- La **release v1.0.0** se instaló y probó en un POCO X6 Pro 5G con Android 15: instalación, permiso de overlay, activación, botones, arrastre, burbuja, cierre y doble toque de Iniciar. El detalle, hashes y capturas están en [docs/verificacion.md](docs/verificacion.md). El CI valida compilación, tests, lint, firma y el flujo completo en emulador.
 
 Posibles siguientes iteraciones: contador de fragmentos 0–8 que marque automáticamente cuándo la sabiduría está lista y avise del tope 7/8; registrar el tercer fragmento de «Progenitors and Guides»; más tamaños/opacidad del panel flotante; exportar/compartir el resumen.
 

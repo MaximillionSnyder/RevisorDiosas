@@ -23,16 +23,24 @@ Fuera del repositorio, en el teléfono/equipo de mantenimiento:
 
 Si se pierde esta clave, las actualizaciones futuras no podrán instalarse encima de la app existente: habría que desinstalar y se perderían los datos locales. Por eso conviene guardar una copia del keystore y de las contraseñas en un lugar seguro.
 
+## Releases publicadas
+
+| Versión | Tag | Commit | Run de CI | APK | SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| 1.0.0 | `v1.0.0` | `5545599` | [50678935063](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50678935063) | `RevisoraDeDiosas-v1.0.0.apk` (8,411,949 bytes) | `0cf1c5298123b4b2cb031e0af89695afc0d6811a8e7d794f5c19ef59e3fb7a1b` |
+
+La release v1.0.0 se verificó el 2026-12-20: APK Signature Scheme v2 y v3 correctos con la huella de arriba, permisos esperados y sin `INTERNET`; instalada y probada en un POCO X6 Pro 5G (Android 15). Detalle en [verificacion.md](verificacion.md).
+
 ## Cómo se publica una versión
 
 1. Actualizar `versionCode` y `versionName` en `app/build.gradle.kts`.
-2. Hacer push a `main` y esperar a que el job `Tests, lint y APK debug` pase en GitHub Actions.
+2. Hacer push a `main` y esperar a que pasen los jobs `Tests, lint y APK debug` y `Smoke en emulador` en GitHub Actions.
 3. Crear y empujar el tag:
    ```bash
    git tag v1.0.0
    git push origin v1.0.0
    ```
-4. El job `Firmar y publicar Release` comprueba que el tag coincide con `versionName`, descifra el keystore, ejecuta `gradle :app:assembleRelease`, verifica la firma con `apksigner`, sube el artefacto y publica la Release con el archivo `RevisoraDeDiosas-vX.Y.Z.apk`.
+4. El job `Firmar y publicar Release` (que depende de `build` y `smoke`) comprueba que el tag coincide con `versionName`, descifra el keystore, ejecuta `gradle :app:assembleRelease`, verifica la firma con `apksigner`, sube el artefacto y publica la Release con el archivo `RevisoraDeDiosas-vX.Y.Z.apk`.
 5. Descargar el APK de la Release y comprobar la firma si se quiere:
    ```bash
    apksigner verify --verbose --print-certs RevisoraDeDiosas-v1.0.0.apk

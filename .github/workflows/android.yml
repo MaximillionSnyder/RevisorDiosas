@@ -218,11 +218,14 @@ jobs:
           APK **release** de Revisora de Diosas, compilada y firmada en GitHub Actions.
 
           Incluye:
-          - Widget de inicio 4×2 para marcar Iniciar, Turno +1, x2 Entreno, x2 Carrera, las tres diosas y Lista sin usar.
+          - **Widget flotante** sobre el juego: panel compacto (no ocupa toda la pantalla) con Iniciar, Turno +1, x2 Entreno, x2 Carrera, las tres diosas y Lista sin usar. Se arrastra desde la cabecera, se colapsa en un rombo y se cierra con × o desde la notificación.
+          - Widget de inicio 4×2 opcional con los mismos botones.
           - App con resumen de la carrera, mapa editable de 78 turnos, historial con promedios y guía de Grandmasters.
-          - Registro local: sin internet, sin permisos y sin anuncios.
+          - Registro local: sin internet, sin cuentas y sin anuncios.
 
-          **Instalación:** descarga el APK, ábrelo y permite instalar desde esa fuente cuando Android lo pida.
+          **Instalación:** descarga el APK, ábrelo y permite instalar desde esa fuente cuando Android lo pida. Abre la app, pulsa **Activar** en la tarjeta «Widget flotante» y concede el permiso para mostrar sobre otras apps (y notificaciones si Android lo pide). El panel quedará flotando sobre el juego.
+
+          **Permisos:** mostrar sobre otras apps, servicio en primer plano y notificaciones (Android 13+). Sin INTERNET.
 
           **Actualizaciones:** las próximas versiones se firmarán con la misma clave de release, así que podrás instalarlas encima sin borrar tus datos.
 
