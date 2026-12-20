@@ -1,7 +1,15 @@
 package com.revisordiosas.app.ui
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -49,7 +57,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.revisordiosas.app.R
+import com.revisordiosas.app.floating.FloatingWidgetService
 import com.revisordiosas.app.data.TrackerActions
 import com.revisordiosas.app.data.TrackerRepository
 import com.revisordiosas.app.model.RunState
@@ -83,6 +93,56 @@ fun RevisoraApp() {
         { message ->
             Toast.makeText(context.applicationContext, message, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    val floatingActive by FloatingWidgetService.running.collectAsState()
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { /* si se deniega, el servicio flotante sigue funcionando sin notificación visible */ }
+
+    // Al volver de Ajustes comprobamos el permiso real (algunos OEM devuelven
+    // RESULT_CANCELED aunque el usuario lo haya concedido).
+    val overlayPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        if (Settings.canDrawOverlays(context)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            FloatingWidgetService.start(context)
+            toast("Widget flotante activado")
+        } else {
+            toast("Sin permiso para mostrar sobre otras apps")
+        }
+    }
+
+    val enableFloating: () -> Unit = {
+        if (Settings.canDrawOverlays(context)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            FloatingWidgetService.start(context)
+            toast("Widget flotante activado")
+        } else {
+            overlayPermissionLauncher.launch(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:${context.packageName}"),
+                ),
+            )
+        }
+    }
+
+    val disableFloating: () -> Unit = {
+        FloatingWidgetService.stop(context)
+        toast("Widget flotante oculto")
     }
 
     fun startRun() {
@@ -128,6 +188,9 @@ fun RevisoraApp() {
                 when (tab) {
                     0 -> CarreraScreen(
                         current = state.current,
+                        floatingActive = floatingActive,
+                        onEnableFloating = enableFloating,
+                        onDisableFloating = disableFloating,
                         onStart = { startRun() },
                         onNext = {
                             val message = TrackerActions.nextTurn(repo)

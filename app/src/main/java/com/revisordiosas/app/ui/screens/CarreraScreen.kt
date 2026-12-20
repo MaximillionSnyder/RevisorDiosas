@@ -39,6 +39,7 @@ import com.revisordiosas.app.model.RunStats
 import com.revisordiosas.app.model.stats
 import com.revisordiosas.app.ui.components.AppFooter
 import com.revisordiosas.app.ui.components.BulletRow
+import com.revisordiosas.app.ui.components.CompactButton
 import com.revisordiosas.app.ui.components.DiamondBadge
 import com.revisordiosas.app.ui.components.GlassCard
 import com.revisordiosas.app.ui.components.GroupLabel
@@ -59,6 +60,9 @@ import kotlin.math.roundToInt
 @Composable
 fun CarreraScreen(
     current: RunState?,
+    floatingActive: Boolean,
+    onEnableFloating: () -> Unit,
+    onDisableFloating: () -> Unit,
     onStart: () -> Unit,
     onNext: () -> Unit,
     onDouble: (DoubleSource) -> Unit,
@@ -68,6 +72,12 @@ fun CarreraScreen(
     onOpenGuide: () -> Unit,
 ) {
     ScreenColumn {
+        FloatingWidgetCard(
+            active = floatingActive,
+            onEnable = onEnableFloating,
+            onDisable = onDisableFloating,
+        )
+        Spacer(Modifier.height(14.dp))
         if (current == null) {
             EmptyRunState(onStart = onStart, onOpenGuide = onOpenGuide)
         } else {
@@ -117,7 +127,7 @@ private fun EmptyRunState(
         }
         Spacer(Modifier.height(14.dp))
         Text(
-            text = "Revisora de Diosas es tu bitácora de Grandmasters: registra los dobles x2, las diosas que activas y los turnos en que la sabiduría estuvo lista sin usarla. El widget te deja hacerlo sin salir del juego.",
+            text = "Revisora de Diosas es tu bitácora de Grandmasters: registra los dobles x2, las diosas que activas y los turnos en que la sabiduría estuvo lista sin usarla. El widget flotante te deja hacerlo sin salir del juego.",
             style = MaterialTheme.typography.bodyMedium,
             color = DiosaPalette.TextSecondary,
         )
@@ -158,25 +168,74 @@ private fun EmptyRunState(
         )
     }
 
-    Spacer(Modifier.height(16.dp))
-    GlassCard {
-        GroupLabel(title = "WIDGET EN TU PANTALLA DE INICIO", accent = DiosaPalette.Violet)
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = "Mantén pulsado un hueco en la pantalla de inicio → Widgets → Revisora de Diosas. Tendrás Iniciar, Turno +1, x2 Entreno, x2 Carrera, las tres diosas y Lista sin usar.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = DiosaPalette.TextSecondary,
-        )
-        Spacer(Modifier.height(6.dp))
-        TextLink(
-            text = "Ver guía de Grandmasters",
-            onClick = onOpenGuide,
-            modifier = Modifier.offset(x = (-8).dp),
-        )
-    }
-
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(10.dp))
+    TextLink(
+        text = "Ver guía de Grandmasters",
+        onClick = onOpenGuide,
+        modifier = Modifier.offset(x = (-8).dp),
+    )
+    Spacer(Modifier.height(14.dp))
     AppFooter()
+}
+
+/**
+ * Tarjeta para activar/ocultar el widget flotante. El permiso de "mostrar sobre
+ * otras apps" lo pide Android al pulsar Activar; el panel aparece encima del
+ * juego y se puede mover, colapsar o cerrar.
+ */
+@Composable
+private fun FloatingWidgetCard(
+    active: Boolean,
+    onEnable: () -> Unit,
+    onDisable: () -> Unit,
+) {
+    GlassCard(padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (active) DiosaPalette.Teal.copy(alpha = 0.14f)
+                        else DiosaPalette.Violet.copy(alpha = 0.16f),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                DiamondBadge(if (active) DiosaPalette.Teal else DiosaPalette.Gold, 9.dp)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "WIDGET FLOTANTE",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    color = if (active) DiosaPalette.Teal else DiosaPalette.Gold,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = if (active) "Flotando sobre el juego" else "Cuadrados sobre el juego",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = DiosaPalette.TextPrimary,
+                )
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    text = if (active) {
+                        "Arrástralo desde la cabecera; pulsa — para colapsarlo en un rombo."
+                    } else {
+                        "Pequeño, movible y colapsable. No ocupa toda la pantalla."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DiosaPalette.TextMuted,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            CompactButton(
+                text = if (active) "Ocultar" else "Activar",
+                onClick = if (active) onDisable else onEnable,
+                filled = !active,
+                accent = if (active) DiosaPalette.TextSecondary else DiosaPalette.Gold,
+            )
+        }
+    }
 }
 
 @Composable

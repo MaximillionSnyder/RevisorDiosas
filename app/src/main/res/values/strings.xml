@@ -15,4 +15,12 @@
     <string name="widget_ready">Lista sin usar</string>
     <string name="widget_default_turn">Turno 1 / 78</string>
     <string name="widget_default_feedback">Pulsa Iniciar para empezar tu carrera</string>
+
+    <string name="floating_notification_channel">Widget flotante</string>
+    <string name="floating_notification_title">Revisora de Diosas</string>
+    <string name="floating_notification_text">Widget flotante activo sobre el juego</string>
+    <string name="floating_notification_stop">Cerrar</string>
+    <string name="floating_collapse">Colapsar widget flotante</string>
+    <string name="floating_close">Cerrar widget flotante</string>
+    <string name="floating_bubble_description">Abrir widget flotante de Revisora de Diosas</string>
 </resources>

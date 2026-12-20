@@ -341,6 +341,57 @@ fun SecondaryButton(
     }
 }
 
+/** Botón compacto para tarjetas y controles del widget flotante. */
+@Composable
+fun CompactButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    filled: Boolean = true,
+    accent: Color = DiosaPalette.Gold,
+    enabled: Boolean = true,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val content: @Composable () -> Unit = {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+    if (filled) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier.height(40.dp),
+            shape = shape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = accent,
+                contentColor = DiosaPalette.Ink,
+                disabledContainerColor = DiosaPalette.SurfaceHigh,
+                disabledContentColor = DiosaPalette.TextDisabled,
+            ),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            content = { content() },
+        )
+    } else {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier.height(40.dp),
+            shape = shape,
+            border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = DiosaPalette.SurfaceHigh.copy(alpha = 0.7f),
+                contentColor = DiosaPalette.TextPrimary,
+                disabledContentColor = DiosaPalette.TextDisabled,
+            ),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            content = { content() },
+        )
+    }
+}
+
 @Composable
 fun TextLink(
     text: String,

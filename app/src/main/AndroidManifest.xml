@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Widget flotante: ventana sobre otras apps + servicio en primer plano
+         para que siga vivo mientras se juega. No se usa INTERNET. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- App 100 % local: no pide permisos ni usa internet. -->
     <application
         android:allowBackup="true"
@@ -19,6 +26,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".floating.FloatingWidgetService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:label="Widget flotante">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Widget flotante para registrar turnos de Grandmasters durante el juego" />
+        </service>
 
         <receiver
             android:name=".widget.TrackerWidgetProvider"

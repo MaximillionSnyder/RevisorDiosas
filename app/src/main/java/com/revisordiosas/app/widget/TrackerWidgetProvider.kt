@@ -4,7 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.edit
+import com.revisordiosas.app.data.StartConfirmation
 import com.revisordiosas.app.data.TrackerActions
 import com.revisordiosas.app.data.TrackerRepository
 import com.revisordiosas.app.model.DoubleSource
@@ -33,9 +33,9 @@ class TrackerWidgetProvider : AppWidgetProvider() {
         }
         val appContext = context.applicationContext
         val repo = TrackerRepository.get(appContext)
-        if (action != ACTION_START) clearPendingReset(appContext)
+        if (action != ACTION_START) StartConfirmation.clear(appContext)
         val feedback = when (action) {
-            ACTION_START -> handleStart(appContext, repo)
+            ACTION_START -> StartConfirmation.request(appContext, repo).feedback
             ACTION_NEXT -> TrackerActions.nextTurn(repo)
             ACTION_DOUBLE_TRAINING -> TrackerActions.toggleDouble(repo, DoubleSource.TRAINING)
             ACTION_DOUBLE_RACE -> TrackerActions.toggleDouble(repo, DoubleSource.RACE)
@@ -46,55 +46,6 @@ class TrackerWidgetProvider : AppWidgetProvider() {
             else -> return
         }
         WidgetUpdater.updateAll(appContext, repo.state.value, feedback)
-    }
-
-    /**
-     * Un toque inicia una carrera si no hay ninguna o si la actual ya terminó.
-     * Si hay una carrera en curso, el primer toque pide confirmación con un
-     * segundo toque en menos de 5 segundos; así se evita perder una carrera
-     * por un toque accidental sin salir del juego.
-     */
-    private fun handleStart(context: Context, repo: TrackerRepository): String {
-        val current = repo.state.value.current
-        val now = System.currentTimeMillis()
-        return when {
-            current == null || !current.hasProgress() -> {
-                clearPendingReset(context)
-                TrackerActions.startNewRun(repo)
-            }
-
-            current.isAtFinal -> {
-                clearPendingReset(context)
-                val outcome = repo.startNewRun(now)
-                if (outcome.archived) "Final guardado · nueva carrera" else "Nueva carrera · turno 1"
-            }
-
-            else -> {
-                val prefs = context.getSharedPreferences(PENDING_PREFS, Context.MODE_PRIVATE)
-                val pendingAt = prefs.getLong(KEY_PENDING_AT, 0L)
-                val pendingId = prefs.getLong(KEY_PENDING_RUN_ID, -1L)
-                val withinWindow = now - pendingAt in 0..RESTART_WINDOW_MS
-                if (pendingId == current.id && withinWindow) {
-                    clearPendingReset(context)
-                    TrackerActions.startNewRun(repo)
-                } else {
-                    // Se guarda de forma síncrona para que el segundo toque
-                    // funcione aunque el proceso del widget se haya recreado.
-                    prefs.edit(commit = true) {
-                        putLong(KEY_PENDING_AT, now)
-                        putLong(KEY_PENDING_RUN_ID, current.id)
-                    }
-                    "Toca Iniciar otra vez para reiniciar"
-                }
-            }
-        }
-    }
-
-    private fun clearPendingReset(context: Context) {
-        val prefs = context.getSharedPreferences(PENDING_PREFS, Context.MODE_PRIVATE)
-        if (prefs.contains(KEY_PENDING_AT) || prefs.contains(KEY_PENDING_RUN_ID)) {
-            prefs.edit(commit = true) { clear() }
-        }
     }
 
     companion object {
@@ -112,9 +63,5 @@ class TrackerWidgetProvider : AppWidgetProvider() {
             ACTION_GODDESS_BLUE, ACTION_GODDESS_RED, ACTION_GODDESS_YELLOW, ACTION_READY,
         )
 
-        private const val PENDING_PREFS = "revisora_widget_pending"
-        private const val KEY_PENDING_AT = "pending_at"
-        private const val KEY_PENDING_RUN_ID = "pending_run_id"
-        private const val RESTART_WINDOW_MS = 5_000L
     }
 }

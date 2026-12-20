@@ -154,7 +154,7 @@ fun GuiaScreen() {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "En el widget: un doble de amistad es «x2 Entreno», una carrera objetivo es «x2 Carrera». Descansos, salidas u otras carreras van como «x2 Otro» desde la app.",
+                text = "En el widget flotante: un doble de amistad es «x2 Entreno», una carrera objetivo es «x2 Carrera». Descansos, salidas u otras carreras van como «x2 Otro» desde la app.",
                 style = MaterialTheme.typography.bodySmall,
                 color = DiosaPalette.TextMuted,
             )
@@ -242,9 +242,15 @@ fun GuiaScreen() {
         }
 
         Spacer(Modifier.height(16.dp))
-        GuideCard(eyebrow = "CÓMO USAR EL WIDGET", title = "Sin salir del juego", accent = DiosaPalette.Violet) {
+        GuideCard(eyebrow = "WIDGET FLOTANTE", title = "Sobre el juego, sin ocupar la pantalla", accent = DiosaPalette.Violet) {
             Text(
-                text = "Mantén pulsado un hueco en la pantalla de inicio → Widgets → Revisora de Diosas. Arrástralo a tu pantalla: ocupa 4×2 y se actualiza al instante con cada toque.",
+                text = "En la pestaña Carrera pulsa Activar en la tarjeta «Widget flotante». Android pedirá permiso para mostrar sobre otras apps; concédelo y vuelve a la app. Aparecerá un panel pequeño con los ocho cuadrados, encima de lo que tengas abierto.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = DiosaPalette.TextSecondary,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Arrástralo desde la cabecera para moverlo. Pulsa — para colapsarlo en un rombo de 58 dp; toca el rombo para volver a abrirlo. Pulsa × (o «Cerrar» en la notificación) para apagarlo. La posición se recuerda entre sesiones.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = DiosaPalette.TextSecondary,
             )
@@ -274,15 +280,16 @@ fun GuiaScreen() {
                 "Marca que en este turno la sabiduría estaba lista y no la activaste. Tócalo otra vez para deshacerlo. Si ya activaste una diosa en el turno, el widget te avisa de que no aplica.",
                 DiosaPalette.Teal,
             )
-            WidgetActionRow(
-                "Abrir",
-                "Abre la app para ver el mapa de 78 turnos, el historial, las estadísticas y esta guía. Tocar la cabecera del widget también abre la app.",
-                DiosaPalette.TextSecondary,
-            )
             Spacer(Modifier.height(8.dp))
             NoticeBanner(
-                text = "«x2 Otro» (descanso, salida u otra carrera) se marca desde la app. En el mapa puedes corregir cualquier turno pasado, aunque el widget solo actúa sobre el turno actual.",
+                text = "«x2 Otro» (descanso, salida u otra carrera) se marca desde la app. En el mapa puedes corregir cualquier turno pasado, aunque el widget flotante solo actúa sobre el turno actual.",
                 accent = DiosaPalette.Violet,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "También hay un widget de inicio opcional de 4×2 (mantén pulsado en la pantalla de inicio → Widgets → Revisora de Diosas). El flotante es el pensado para usar durante la partida.",
+                style = MaterialTheme.typography.bodySmall,
+                color = DiosaPalette.TextMuted,
             )
         }
 
