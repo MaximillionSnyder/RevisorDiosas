@@ -52,8 +52,8 @@ def run(cmd, *, check=True, timeout=120, binary=False):
     return proc
 
 
-def adb(*args, check=True, timeout=60):
-    return run(["adb", *args], check=check, timeout=timeout)
+def adb(*args, check=True, timeout=60) -> str:
+    return run(["adb", *args], check=check, timeout=timeout).stdout
 
 
 def screenshot(name: str) -> None:
@@ -66,7 +66,7 @@ def screenshot(name: str) -> None:
 def dump_ui() -> ET.Element:
     last_error = ""
     for attempt in range(12):
-        proc = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False, timeout=40)
+        proc = run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], check=False, timeout=40)
         combined = (proc.stdout or "") + (proc.stderr or "")
         if "dumped" in combined.lower() or proc.returncode == 0:
             xml = adb("exec-out", "cat", "/sdcard/ui.xml", check=False, timeout=20)

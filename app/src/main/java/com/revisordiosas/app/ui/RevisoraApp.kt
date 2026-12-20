@@ -260,11 +260,6 @@ private fun AppHeader() {
                     maxLines = 1,
                 )
             }
-            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
-                listOf(DiosaPalette.Blue, DiosaPalette.Red, DiosaPalette.Yellow).forEach { color ->
-                    DiamondBadge(color.copy(alpha = 0.8f), 5.dp)
-                }
-            }
         }
     }
 }
