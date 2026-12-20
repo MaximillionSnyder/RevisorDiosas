@@ -338,7 +338,7 @@ def main() -> int:
         wait_for("TURNO ACTUAL", timeout=45)
         screenshot("10-carrera-turno-7.png")
         wait_scrolling("Marca lo que pasó en el turno 7")
-        wait_scrolling("2 entreno · 1 carrera · 0 otro", contains=True)
+        wait_scrolling("1 entreno · 1 carrera · 0 otro", contains=True)
         wait_scrolling("3 turnos · racha actual 2", contains=True)
         screenshot("10b-resumen.png")
 

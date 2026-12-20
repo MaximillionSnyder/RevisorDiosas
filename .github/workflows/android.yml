@@ -218,7 +218,7 @@ jobs:
           APK **release** de Revisora de Diosas, compilada y firmada en GitHub Actions.
 
           Incluye:
-          - Widget de inicio 4×3 para marcar Iniciar, Turno +1, x2 Entreno, x2 Carrera, las tres diosas y Lista sin usar.
+          - Widget de inicio 4×2 para marcar Iniciar, Turno +1, x2 Entreno, x2 Carrera, las tres diosas y Lista sin usar.
           - App con resumen de la carrera, mapa editable de 78 turnos, historial con promedios y guía de Grandmasters.
           - Registro local: sin internet, sin permisos y sin anuncios.
 

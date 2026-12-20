@@ -163,7 +163,7 @@ Kamigame y Game8 recomiendan usar la sabiduría pronto salvo excepciones concret
 | Lo que pidió el usuario | Cómo queda en la app |
 | --- | --- |
 | App Android para el teléfono | Kotlin + Jetpack Compose, `minSdk 26`, APK debug firmado publicado por CI |
-| Widget activo durante el juego | Widget de inicio 4×3 con RemoteViews y botones que actúan sobre el turno actual |
+| Widget activo durante el juego | Widget de inicio 4×2 con RemoteViews y botones que actúan sobre el turno actual |
 | «Turnos que tenemos doble rombos» | Botones x2 Entreno / x2 Carrera (y x2 Otro en la app); contador, desglose por origen, porcentaje y mapa por turno |
 | «Activación de diosa» | Tres botones de color; contador total y por diosa; registro del turno |
 | «Cuántos turnos tenemos lista la activación pero no la ejecutamos» | Botón Lista sin usar por turno; total, racha actual, espera más larga y número de esperas |
@@ -181,7 +181,7 @@ La app **no lee la pantalla del juego** ni usa accesibilidad, captura de pantall
 - **Un x2 por turno.** El juego puede dar un tercer fragmento con la carta «Progenitors and Guides», pero el turno sigue siendo un solo turno con doble. Si en el futuro se quiere registrar el tercio extra, se puede añadir un contador de fragmentos.
 - **«Lista sin usar» se marca por turno.** No se deduce automáticamente de los fragmentos porque la app no lleva el conteo de fragmentos; el usuario indicó que esos datos se ingresan a mano. Se puede añadir un contador de fragmentos 0–8 en una siguiente iteración.
 - **La final y las carreras especiales no se marcan automáticamente.** El widget registra lo que el usuario toca; la guía y el diálogo de turno explican qué hito cae en cada turno.
-- **«x2 Otro» no está en el widget.** Se reserva para la app porque el caso más común es entreno o carrera; el widget tiene los 8 cuadrados principales para caber en 4×3.
+- **«x2 Otro» no está en el widget.** Se reserva para la app porque el caso más común es entreno o carrera; el widget tiene los 8 cuadrados principales para caber en 4×2.
 
 ## 6. Fuentes consultadas
 

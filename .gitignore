@@ -16,7 +16,7 @@ local.properties
 .DS_Store
 
 # APK generados fuera de build/ (carpeta de entrega)
-entrega/*.apk
+entrega/
 *.keystore
 *.jks
 

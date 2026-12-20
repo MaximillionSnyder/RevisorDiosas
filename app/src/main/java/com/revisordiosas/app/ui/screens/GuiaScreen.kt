@@ -244,7 +244,7 @@ fun GuiaScreen() {
         Spacer(Modifier.height(16.dp))
         GuideCard(eyebrow = "CÓMO USAR EL WIDGET", title = "Sin salir del juego", accent = DiosaPalette.Violet) {
             Text(
-                text = "Mantén pulsado un hueco en la pantalla de inicio → Widgets → Revisora de Diosas. Arrástralo a tu pantalla: ocupa 4×3 y se actualiza al instante con cada toque.",
+                text = "Mantén pulsado un hueco en la pantalla de inicio → Widgets → Revisora de Diosas. Arrástralo a tu pantalla: ocupa 4×2 y se actualiza al instante con cada toque.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = DiosaPalette.TextSecondary,
             )

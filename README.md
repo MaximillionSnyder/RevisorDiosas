@@ -13,7 +13,7 @@ La APK la compila y publica **GitHub Actions**; no hace falta compilar en local.
 1. Entra en **[Releases](https://github.com/MaximillionSnyder/RevisorDiosas/releases/latest)** desde el teléfono.
 2. Descarga `RevisoraDeDiosas-v1.0.0.apk`.
 3. Ábrela y permite instalar desde esa fuente cuando Android lo pida. Es una build **release firmada** con la clave del proyecto; las próximas versiones se podrán instalar encima sin borrar tus datos.
-4. Abre la app y añade el widget: mantén pulsado un hueco en la pantalla de inicio → **Widgets** → **Revisora de Diosas**. Ocupa 4×3.
+4. Abre la app y añade el widget: mantén pulsado un hueco en la pantalla de inicio → **Widgets** → **Revisora de Diosas**. Ocupa 4×2.
 
 En la pestaña **Actions** de cada run quedan además el artefacto debug (`revisora-de-diosas-debug-apk`), útil para probar cambios sin publicar Release, y el artefacto release (`revisora-de-diosas-release-apk`) cuando el run es de un tag.
 
@@ -46,7 +46,7 @@ Detalles de comportamiento:
 - Un turno admite **un x2** y **una diosa** como máximo. El x2 puede convivir con una diosa o con «Lista sin usar».
 - Si activas una diosa en un turno, la marca de «Lista sin usar» de ese turno se limpia automáticamente: no puede ser a la vez «lista sin usar» y «ejecutada».
 - Si ya activaste una diosa, el botón «Lista sin usar» no aplica y el widget te avisa.
-- **x2 Otro** (descanso, salida u otra carrera con doble aleatorio) se marca desde la app. En el widget están los dos orígenes más habituales para que quepa en 4×3.
+- **x2 Otro** (descanso, salida u otra carrera con doble aleatorio) se marca desde la app. En el widget están los dos orígenes más habituales para que quepa en 4×2.
 - Las marcas de turnos pasados se pueden corregir desde el **mapa de 78 turnos** de la app.
 
 ## La app

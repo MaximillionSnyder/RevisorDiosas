@@ -31,7 +31,7 @@ class WidgetPreviewActivity : ComponentActivity() {
             setBackgroundColor(Color.parseColor("#0D0A18"))
         }
         val caption = TextView(this).apply {
-            text = "Widget 4×3 · RemoteViews real (host de depuración)"
+            text = "Widget 4×2 · RemoteViews real (host de depuración)"
             textSize = 11f
             setTextColor(Color.parseColor("#9B8FBF"))
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
@@ -51,7 +51,7 @@ class WidgetPreviewActivity : ComponentActivity() {
             host,
             FrameLayout.LayoutParams(
                 (344 * density).toInt(),
-                (188 * density).toInt(),
+                (178 * density).toInt(),
                 Gravity.CENTER,
             ),
         )
