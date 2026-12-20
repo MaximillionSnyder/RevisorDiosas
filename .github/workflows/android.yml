@@ -33,13 +33,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: SDK de Android
-        uses: android-actions/setup-android@v3
-
+      # No se usa android-actions/setup-android: su versión v3 intenta instalar
+      # el paquete "tools", que ya no existe en el repositorio del SDK. El SDK
+      # ya viene en el runner; solo hay que instalar plataforma y build-tools.
       - name: Instalar plataforma y build-tools
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --install "platforms;android-37.0" "build-tools;36.0.0" "build-tools;37.0.0"
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          BIN="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin | head -1)"
+          echo "$BIN" >> "$GITHUB_PATH"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$BIN/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$BIN/sdkmanager" --install "platforms;android-37.0" "build-tools;36.0.0" "build-tools;37.0.0" \
+            || "$BIN/sdkmanager" --install "platforms;android-37" "build-tools;36.0.0"
 
       - name: Gradle 9.5.0
         uses: gradle/actions/setup-gradle@v4
