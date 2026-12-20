@@ -1,0 +1,24 @@
+# Build
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+
+# Entorno local (ruta del SDK específica de este equipo)
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# APK generados fuera de build/ (carpeta de entrega)
+entrega/*.apk
+*.keystore
+*.jks
+
+# Logs de compilación local
+*.log

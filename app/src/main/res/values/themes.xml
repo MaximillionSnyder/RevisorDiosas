@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Con Compose la interfaz no usa el tema de Views: solo evita la ActionBar
+         nativa y pinta el fondo oscuro antes del primer frame. -->
+    <style name="Theme.Revisora" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo_ventana</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/widget_gold</item>
+    </style>
+</resources>

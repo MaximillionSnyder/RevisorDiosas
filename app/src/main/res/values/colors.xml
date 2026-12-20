@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo_ventana">#0D0A18</color>
+
+    <!-- Paleta del widget (coincide con la de Compose) -->
+    <color name="widget_text">#F4F1FF</color>
+    <color name="widget_muted">#C7BEE6</color>
+    <color name="widget_gold">#F6C453</color>
+    <color name="widget_dark_text">#1A1430</color>
+    <color name="widget_disabled_text">#81779F</color>
+    <color name="widget_button">#251E3D</color>
+    <color name="widget_button_stroke">#403567</color>
+    <color name="widget_bg_start">#1B1633</color>
+    <color name="widget_bg_end">#0F0C1B</color>
+    <color name="widget_pill">#2A2247</color>
+    <color name="widget_pill_stroke">#5B4B90</color>
+</resources>

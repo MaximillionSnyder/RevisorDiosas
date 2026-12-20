@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Revisora de Diosas</string>
+    <string name="widget_description">Registra tus turnos de Grandmasters: x2, diosas y listas sin usar.</string>
+
+    <string name="widget_brand">REVISORA DE DIOSAS</string>
+    <string name="widget_open">Abrir</string>
+    <string name="widget_start">Iniciar</string>
+    <string name="widget_next">Turno +1</string>
+    <string name="widget_double_training">x2 Entreno</string>
+    <string name="widget_double_race">x2 Carrera</string>
+    <string name="widget_goddess_blue">Diosa azul</string>
+    <string name="widget_goddess_red">Diosa roja</string>
+    <string name="widget_goddess_yellow">Diosa amarilla</string>
+    <string name="widget_ready">Lista sin usar</string>
+    <string name="widget_default_turn">Turno 1 / 78</string>
+    <string name="widget_default_feedback">Pulsa Iniciar para empezar tu carrera</string>
+</resources>
