@@ -1,0 +1,50 @@
+# Firma y publicación de releases
+
+La APK que se descarga desde **Releases** es una build `release` firmada con una clave propia del proyecto. El CI usa GitHub Secrets; el keystore no está en el repositorio.
+
+## Secretos del repositorio
+
+Configurados en `Settings → Secrets and variables → Actions` de `MaximillionSnyder/RevisorDiosas`:
+
+| Secreto | Contenido |
+| --- | --- |
+| `REVISORA_KEYSTORE_BASE64` | Keystore PKCS12 codificado en base64 |
+| `REVISORA_KEYSTORE_PASSWORD` | Contraseña del keystore |
+| `REVISORA_KEY_ALIAS` | Alias de la clave (`revisora`) |
+| `REVISORA_KEY_PASSWORD` | Contraseña de la clave (misma que el keystore en PKCS12) |
+
+## Respaldo local
+
+Fuera del repositorio, en el teléfono/equipo de mantenimiento:
+
+- `~/.revisora/revisora-release.jks` — keystore RSA 2048, alias `revisora`, validez hasta 2054.
+- `~/.revisora/keystore.env` — las cuatro variables anteriores (permisos 600). **No compartir ni subir al repositorio.**
+- Huella SHA-256 del certificado: `94:E9:F6:4B:86:60:48:28:29:52:FF:DE:2D:A7:13:27:85:08:78:95:83:28:98:BD:A9:71:A1:7E:9C:2A:7A:DD`.
+
+Si se pierde esta clave, las actualizaciones futuras no podrán instalarse encima de la app existente: habría que desinstalar y se perderían los datos locales. Por eso conviene guardar una copia del keystore y de las contraseñas en un lugar seguro.
+
+## Cómo se publica una versión
+
+1. Actualizar `versionCode` y `versionName` en `app/build.gradle.kts`.
+2. Hacer push a `main` y esperar a que el job `Tests, lint y APK debug` pase en GitHub Actions.
+3. Crear y empujar el tag:
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+4. El job `Firmar y publicar Release` comprueba que el tag coincide con `versionName`, descifra el keystore, ejecuta `gradle :app:assembleRelease`, verifica la firma con `apksigner`, sube el artefacto y publica la Release con el archivo `RevisoraDeDiosas-vX.Y.Z.apk`.
+5. Descargar el APK de la Release y comprobar la firma si se quiere:
+   ```bash
+   apksigner verify --verbose --print-certs RevisoraDeDiosas-v1.0.0.apk
+   ```
+
+## Compilación local de release (opcional)
+
+Sin las variables de entorno, el release se genera sin firmar. Con el keystore local:
+
+```bash
+set -a; . ~/.revisora/keystore.env; set +a
+./gradlew :app:assembleRelease --console=plain
+```
+
+El APK queda en `app/build/outputs/apk/release/app-release.apk`. La verificación oficial, de todos modos, es el CI.

@@ -12,10 +12,10 @@ La APK la compila y publica **GitHub Actions**; no hace falta compilar en local.
 
 1. Entra en **[Releases](https://github.com/MaximillionSnyder/RevisorDiosas/releases/latest)** desde el teléfono.
 2. Descarga `RevisoraDeDiosas-v1.0.0.apk`.
-3. Ábrela y permite instalar desde esa fuente cuando Android lo pida. Es una build **debug firmada con la clave de depuración estándar de Android**, válida para uso personal.
+3. Ábrela y permite instalar desde esa fuente cuando Android lo pida. Es una build **release firmada** con la clave del proyecto; las próximas versiones se podrán instalar encima sin borrar tus datos.
 4. Abre la app y añade el widget: mantén pulsado un hueco en la pantalla de inicio → **Widgets** → **Revisora de Diosas**. Ocupa 4×3.
 
-También puedes descargar el APK desde la pestaña **Actions** del último run (artefacto `revisora-de-diosas-debug-apk`).
+En la pestaña **Actions** de cada run quedan además el artefacto debug (`revisora-de-diosas-debug-apk`), útil para probar cambios sin publicar Release, y el artefacto release (`revisora-de-diosas-release-apk`) cuando el run es de un tag.
 
 ## El widget
 
@@ -126,10 +126,17 @@ El workflow oficial es **[.github/workflows/android.yml](.github/workflows/andro
   3. Compilación: `gradle :app:assembleDebug`.
   4. Verificación de firma con `apksigner`.
   5. Subida del APK como artefacto `revisora-de-diosas-debug-apk` y de los reportes si algo falla.
-- **Tag `v*`:** además comprueba que el tag coincide con `versionName` y publica una Release de GitHub con el APK.
-- Para publicar una versión: subir `versionCode`/`versionName` en `app/build.gradle.kts`, pasar el CI en `main`, crear el tag (`git tag v1.0.0 && git push origin v1.0.0`) y esperar al job de release.
+- **Tag `v*`:** además comprueba que el tag coincide con `versionName`, descifra la clave de release desde los secretos, compila `assembleRelease`, verifica la firma con `apksigner`, sube el APK y publica una Release de GitHub con notas.
+- Para publicar una versión: subir `versionCode`/`versionName` en `app/build.gradle.kts`, pasar el CI en `main`, crear el tag (`git tag v1.0.0 && git push origin v1.0.0`) y esperar a los jobs de build y release.
 
-La app se compila con JDK 17, Gradle 9.5.0, AGP 9.3.0, SDK de Android 37 y build-tools 36/37.
+### Firma y actualizaciones
+
+- El APK release se firma con una clave RSA 2048 propia (`alias revisora`), guardada como secreto en el repositorio (`REVISORA_KEYSTORE_BASE64`, `REVISORA_KEYSTORE_PASSWORD`, `REVISORA_KEY_ALIAS`, `REVISORA_KEY_PASSWORD`). El keystore local de respaldo está fuera del repositorio, en `~/.revisora/revisora-release.jks`, junto a `keystore.env` (permisos 600).
+- **No se pierde la clave:** si se pierde el keystore o los secretos, las versiones futuras tendrán que firmarse con otra clave y el teléfono pedirá desinstalar la app (y borrar sus datos) antes de instalar la nueva. Consérvalo.
+- Los APK debug de los runs normales usan la clave de depuración del runner; son solo para probar y no están pensados para actualizar la app instalada.
+- El procedimiento completo está en [docs/firma.md](docs/firma.md).
+
+La app se compila con JDK 17, Gradle 9.5.0, AGP 9.3.0, SDK de Android 37 y build-tools 36/37. El detalle de los runs y del APK publicado está en [docs/verificacion.md](docs/verificacion.md).
 
 ## Limitaciones conocidas y siguientes pasos
 
@@ -137,7 +144,7 @@ La app se compila con JDK 17, Gradle 9.5.0, AGP 9.3.0, SDK de Android 37 y build
 - El widget solo modifica el turno actual. Para corregir un turno pasado hay que abrir la app.
 - «Lista sin usar» se marca turno a turno; no se deduce de un contador de fragmentos porque ese contador no forma parte del pedido inicial.
 - No hay «x2 Otro» en el widget (sí en la app).
-- La comprobación visual en el teléfono queda pendiente de instalar la APK desde la Release; el CI valida compilación, tests, lint, firma y manifiesto.
+- La comprobación visual en el teléfono queda pendiente de instalar la APK desde la Release; el CI valida compilación, tests, lint, firma y manifiesto. Hay un smoke test en emulador planificado para la siguiente iteración.
 
 Posibles siguientes iteraciones: contador de fragmentos 0–8 que marque automáticamente cuándo la sabiduría está lista y avise del tope 7/8; registrar el tercer fragmento de «Progenitors and Guides»; exportar/compartir el resumen; notificación o sonido al llegar a un hito.
 

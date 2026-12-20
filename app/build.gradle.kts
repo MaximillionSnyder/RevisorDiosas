@@ -24,12 +24,31 @@ android {
         versionName = "1.0.0"
     }
 
+    // La firma de release vive en GitHub Secrets y se inyecta por entorno.
+    // Sin esas variables, el APK release se genera sin firmar (útil para
+    // verificar el proyecto en un equipo sin credenciales).
+    val revisoraKeyStore = System.getenv("REVISORA_KEYSTORE")
+    signingConfigs {
+        if (!revisoraKeyStore.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(revisoraKeyStore)
+                storePassword = System.getenv("REVISORA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("REVISORA_KEY_ALIAS")
+                keyPassword = System.getenv("REVISORA_KEY_PASSWORD")
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
         }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
