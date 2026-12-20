@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -86,8 +87,8 @@ class FloatingWidgetService : Service() {
         touchSlop = ViewConfiguration.get(this).scaledTouchSlop
         refreshScreenSize()
 
-        panelView = layoutInflater.inflate(R.layout.floating_panel, null)
-        bubbleView = layoutInflater.inflate(R.layout.floating_bubble, null)
+        panelView = LayoutInflater.from(this).inflate(R.layout.floating_panel, null)
+        bubbleView = LayoutInflater.from(this).inflate(R.layout.floating_bubble, null)
         dragArea = panelView.findViewById(R.id.floating_drag_area)
         bubbleTurn = bubbleView.findViewById(R.id.txt_bubble_turn)
 
