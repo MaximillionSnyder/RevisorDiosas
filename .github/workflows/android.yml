@@ -1,7 +1,7 @@
 name: Android
 
 # La comprobación oficial del proyecto es este workflow:
-#  - push a main / pull request / manual: tests unitarios, lint y APK debug.
+#  - push a main / pull request / manual: tests unitarios, lint, APK debug y smoke test en emulador.
 #  - tag v*: además compila y firma el APK release y lo publica en una Release.
 # En local no hace falta replicar el CI.
 
@@ -85,10 +85,52 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+  smoke:
+    name: Smoke en emulador (app + widget)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Descargar APK debug del job de build
+        uses: actions/download-artifact@v4
+        with:
+          name: revisora-de-diosas-debug-apk
+          path: dist
+
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Levanta un Android 14 x86_64, instala el APK, recorre la app, infla el
+      # RemoteViews real del widget en un host de depuración, pulsa sus botones
+      # y guarda capturas en docs/verificacion/smoke/.
+      - name: Emulador + smoke
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 ci/smoke.py
+
+      - name: Subir capturas y diagnóstico
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: revisora-de-diosas-smoke
+          path: docs/verificacion/smoke/**
+          if-no-files-found: ignore
+
   release:
     name: Firmar y publicar Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: write

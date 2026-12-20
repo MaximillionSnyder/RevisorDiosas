@@ -22,3 +22,5 @@ entrega/*.apk
 
 # Logs de compilación local
 *.log
+ci/__pycache__/
+docs/verificacion/smoke/

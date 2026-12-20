@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""Smoke test de Revisora de Diosas en un emulador Android (se ejecuta en CI).
+
+Verifica:
+  - que la app arranca y se puede iniciar/avanzar una carrera desde la UI;
+  - que el RemoteViews real del widget se infla, se ve y responde a los toques
+    (mediante un host de depuración que solo existe en la build debug);
+  - que las acciones del widget actualizan la carrera y persisten al matar la app;
+  - que el resumen, el mapa, el diálogo de turno, el historial y la guía se abren;
+  - que el doble toque de Iniciar archiva la carrera y empieza otra.
+
+Las capturas quedan en docs/verificacion/smoke/ y se suben como artefacto del CI.
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "docs" / "verificacion" / "smoke"
+OUT.mkdir(parents=True, exist_ok=True)
+PKG = "com.revisordiosas.app"
+APK = ROOT / "dist" / "app-debug.apk"
+BOUNDS = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+
+
+class SmokeError(RuntimeError):
+    pass
+
+
+def log(message: str) -> None:
+    print(f"[smoke] {message}", flush=True)
+
+
+def run(cmd, *, check=True, timeout=120, binary=False):
+    log("$ " + " ".join(cmd))
+    if binary:
+        proc = subprocess.run(cmd, timeout=timeout)
+    else:
+        proc = subprocess.run(cmd, timeout=timeout, capture_output=True, text=True)
+    if check and proc.returncode != 0:
+        raise SmokeError(
+            f"falló {' '.join(cmd)} (exit {proc.returncode})\n"
+            f"stdout: {(proc.stdout or '')[-1500:] if not binary else '<binario>'}\n"
+            f"stderr: {(proc.stderr or '')[-1500:] if not binary else ''}"
+        )
+    return proc
+
+
+def adb(*args, check=True, timeout=60):
+    return run(["adb", *args], check=check, timeout=timeout)
+
+
+def screenshot(name: str) -> None:
+    path = OUT / name
+    with open(path, "wb") as fh:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=fh, timeout=60, check=True)
+    log(f"captura -> {path.relative_to(ROOT)}")
+
+
+def dump_ui() -> ET.Element:
+    last_error = ""
+    for attempt in range(12):
+        proc = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False, timeout=40)
+        combined = (proc.stdout or "") + (proc.stderr or "")
+        if "dumped" in combined.lower() or proc.returncode == 0:
+            xml = adb("exec-out", "cat", "/sdcard/ui.xml", check=False, timeout=20)
+            if xml.strip().startswith("<"):
+                try:
+                    return ET.fromstring(xml)
+                except ET.ParseError as exc:
+                    last_error = f"XML inválido: {exc}"
+            else:
+                last_error = "ui.xml vacío"
+        else:
+            last_error = combined.strip()[-300:]
+        time.sleep(0.8)
+    raise SmokeError(f"uiautomator dump no devolvió un árbol UI válido: {last_error}")
+
+
+def node_bounds(node: ET.Element):
+    raw = node.get("bounds") or ""
+    m = BOUNDS.match(raw)
+    if not m:
+        return None
+    return tuple(int(v) for v in m.groups())
+
+
+def node_center(node: ET.Element):
+    b = node_bounds(node)
+    if not b:
+        return None
+    l, t, r, btm = b
+    return (l + r) // 2, (t + btm) // 2
+
+
+def matching_nodes(text: str, *, contains: bool = False):
+    root = dump_ui()
+    found = []
+    for node in root.iter("node"):
+        values = [node.get("text") or "", node.get("content-desc") or ""]
+        if contains:
+            hit = any(text in value for value in values)
+        else:
+            hit = any(value == text for value in values)
+        if hit and node_bounds(node):
+            found.append(node)
+    # Primero los clicables; luego los de área más pequeña (texto antes que contenedor).
+    def sort_key(node):
+        b = node_bounds(node)
+        area = (b[2] - b[0]) * (b[3] - b[1]) if b else 10**9
+        return (0 if node.get("clickable") == "true" else 1, area)
+
+    found.sort(key=sort_key)
+    return found
+
+
+def find_node(text: str, *, contains: bool = False, timeout: int = 35) -> ET.Element:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        nodes = matching_nodes(text, contains=contains)
+        if nodes:
+            return nodes[0]
+        time.sleep(0.6)
+    raise SmokeError(f"no encontré en la UI: {text!r} (contains={contains})")
+
+
+def tap_node(node: ET.Element) -> None:
+    center = node_center(node)
+    if not center:
+        raise SmokeError("nodo sin bounds")
+    log(f"tap en {center} sobre {node.get('text') or node.get('content-desc')!r}")
+    adb("shell", "input", "tap", str(center[0]), str(center[1]))
+    time.sleep(0.7)
+
+
+def tap(text: str, *, contains: bool = False, timeout: int = 35) -> None:
+    tap_node(find_node(text, contains=contains, timeout=timeout))
+
+
+def wait_for(text: str, *, contains: bool = False, timeout: int = 40) -> None:
+    find_node(text, contains=contains, timeout=timeout)
+    log(f"OK texto: {text!r}")
+
+
+def read_prefs() -> dict:
+    raw = adb("shell", "run-as", PKG, "cat", "shared_prefs/revisora_diosas.xml", check=False, timeout=20)
+    if not raw.strip().startswith("<"):
+        return {}
+    root = ET.fromstring(raw)
+    result = {}
+    for item in root.findall("string"):
+        result[item.get("name") or ""] = item.text or ""
+    return result
+
+
+def parse_current(prefs: dict):
+    raw = prefs.get("current_run", "")
+    if not raw:
+        return None
+    lines = raw.strip().splitlines()
+    parts = lines[0].split("|")
+    if len(parts) != 4:
+        return None
+    return {
+        "id": int(parts[1]),
+        "startedAt": int(parts[2]),
+        "turn": int(parts[3]),
+        "marks": lines[1:],
+        "raw": raw,
+    }
+
+
+def history_runs(prefs: dict):
+    raw = prefs.get("history_runs", "")
+    return [line for line in raw.splitlines() if line.startswith("#run|")]
+
+
+def expect(condition: bool, message: str) -> None:
+    if not condition:
+        raise SmokeError(message)
+    log(f"OK: {message}")
+
+
+def check_turn(expected: int) -> None:
+    prefs = read_prefs()
+    current = parse_current(prefs)
+    expect(current is not None and current["turn"] == expected,
+           f"turno actual = {expected} (prefs: {current['turn'] if current else None})")
+
+
+def main() -> int:
+    try:
+        if not APK.exists():
+            raise SmokeError(f"no existe {APK}")
+        adb("shell", "settings", "put", "global", "window_animation_scale", "0")
+        adb("shell", "settings", "put", "global", "transition_animation_scale", "0")
+        adb("shell", "settings", "put", "global", "animator_duration_scale", "0")
+        adb("install", "-r", str(APK))
+
+        # 1. App vacía.
+        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+        wait_for("Iniciar carrera", timeout=60)
+        expect(parse_current(read_prefs()) is None, "sin carrera al abrir por primera vez")
+        screenshot("01-inicio.png")
+
+        # 2. Iniciar y avanzar con los botones de la app.
+        tap("Iniciar carrera")
+        wait_for("TURNO ACTUAL", timeout=30)
+        wait_for("Marca lo que pasó en el turno 1")
+        check_turn(1)
+        screenshot("02-carrera-turno-1.png")
+
+        for expected in (2, 3):
+            tap("+1 Turno")
+            wait_for(f"Marca lo que pasó en el turno {expected}")
+            check_turn(expected)
+        screenshot("03-carrera-turno-3.png")
+
+        # 3. Widget real (RemoteViews) en host de depuración.
+        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.debug.WidgetPreviewActivity")
+        wait_for("Turno 3 / 78", timeout=30)
+        wait_for("x2 0 · Diosas 0 · Listas 0")
+        screenshot("04-widget-turno-3.png")
+
+        tap("x2 Carrera")
+        wait_for("x2 1 · Diosas 0 · Listas 0")
+        expect("3|C||0" in parse_current(read_prefs())["marks"], "x2 Carrera marcado en turno 3")
+        screenshot("05-widget-x2-carrera.png")
+
+        tap("Diosa roja")
+        wait_for("x2 1 · Diosas 1 · Listas 0")
+        expect("3|C|RO|0" in parse_current(read_prefs())["marks"], "Diosa roja activada en turno 3")
+        screenshot("06-widget-diosa-roja.png")
+
+        tap("Turno +1")
+        wait_for("Turno 4 / 78")
+        tap("Lista sin usar")
+        wait_for("x2 1 · Diosas 1 · Listas 1")
+        check_turn(4)
+        expect("4|||1" in parse_current(read_prefs())["marks"], "Lista sin usar en turno 4")
+        screenshot("07-widget-lista.png")
+
+        tap("Turno +1")
+        wait_for("Turno 5 / 78")
+        tap("x2 Entreno")
+        wait_for("x2 2 · Diosas 1 · Listas 1")
+        tap("Diosa azul")
+        wait_for("x2 2 · Diosas 2 · Listas 1")
+        expect("5|E|AZ|0" in parse_current(read_prefs())["marks"], "x2 Entreno + Diosa azul en turno 5")
+        screenshot("08-widget-turno-5.png")
+
+        # Con una diosa activada, Lista sin usar no debe marcar nada.
+        tap("Lista sin usar")
+        time.sleep(1.0)
+        prefs = read_prefs()
+        expect("5|E|AZ|1" not in prefs.get("current_run", "") and "5|E|AZ|0" in prefs.get("current_run", ""),
+               "Lista sin usar bloqueada si ya hay diosa en el turno")
+        wait_for("x2 2 · Diosas 2 · Listas 1")
+
+        tap("Turno +1")
+        wait_for("Turno 6 / 78")
+        tap("Lista sin usar")
+        wait_for("x2 2 · Diosas 2 · Listas 2")
+        tap("Turno +1")
+        wait_for("Turno 7 / 78")
+        tap("Lista sin usar")
+        wait_for("x2 2 · Diosas 2 · Listas 3")
+        check_turn(7)
+        screenshot("09-widget-turno-7.png")
+
+        # 4. Persistencia: matar el proceso y reabrir la app.
+        adb("shell", "am", "force-stop", PKG)
+        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+        wait_for("TURNO ACTUAL", timeout=45)
+        wait_for("Marca lo que pasó en el turno 7")
+        wait_for("2 entreno · 1 carrera · 0 otro", contains=True)
+        wait_for("3 turnos · racha actual 2", contains=True)
+        screenshot("10-carrera-turno-7.png")
+
+        # 5. Diálogo de edición de un turno desde el mapa.
+        tap("Turno 3, doble x2 carrera", contains=True)
+        wait_for("Guardar turno", timeout=25)
+        wait_for("Turno 3")
+        screenshot("11-dialogo-turno.png")
+        tap("Cancelar")
+        time.sleep(0.8)
+
+        # 6. Historial vacío.
+        tap("Historial")
+        wait_for("Carreras guardadas", timeout=25)
+        wait_for("SIN CARRERAS GUARDADAS")
+        screenshot("12-historial-vacio.png")
+
+        # 7. Reinicio desde la app (con confirmación): archiva la carrera.
+        tap("Carrera")
+        wait_for("TURNO ACTUAL")
+        tap("Iniciar")
+        wait_for("¿Iniciar una nueva carrera?", timeout=20)
+        screenshot("13-confirmar-reinicio.png")
+        tap("Iniciar nueva")
+        wait_for("Marca lo que pasó en el turno 1", timeout=25)
+        check_turn(1)
+        expect(len(history_runs(read_prefs())) == 1, "la carrera anterior quedó archivada")
+        screenshot("14-nueva-carrera.png")
+
+        # 8. Historial con una carrera y detalle expandido.
+        tap("Historial")
+        wait_for("TURNO 7/78", timeout=25)
+        screenshot("15-historial.png")
+        tap("TURNO 7/78")
+        wait_for("MAPA DE LA CARRERA", timeout=25)
+        screenshot("16-historial-detalle.png")
+
+        # 9. Guía.
+        tap("Guía")
+        wait_for("Todo lo que necesitas saber", timeout=25)
+        wait_for("Los 78 turnos")
+        screenshot("17-guia.png")
+        size = adb("shell", "wm", "size").strip()
+        match = re.search(r"(\d+)x(\d+)", size)
+        if match:
+            width, height = int(match.group(1)), int(match.group(2))
+            adb("shell", "input", "swipe", str(width // 2), str(int(height * 0.72)),
+                str(width // 2), str(int(height * 0.30)), "450")
+            time.sleep(1.0)
+            screenshot("18-guia-fragmentos.png")
+
+        # 10. Doble toque de Iniciar en el widget: archiva y empieza de nuevo.
+        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.debug.WidgetPreviewActivity")
+        wait_for("Turno 1 / 78", timeout=25)
+        tap("Turno +1")
+        wait_for("Turno 2 / 78")
+        tap("x2 Entreno")
+        wait_for("x2 1 · Diosas 0 · Listas 0")
+        expect(len(history_runs(read_prefs())) == 1, "historial con 1 carrera antes del doble toque")
+        iniciar = find_node("Iniciar")
+        center = node_center(iniciar)
+        expect(center is not None, "botón Iniciar localizado")
+        adb("shell", "input", "tap", str(center[0]), str(center[1]))
+        time.sleep(0.35)
+        adb("shell", "input", "tap", str(center[0]), str(center[1]))
+        wait_for("Turno 1 / 78", timeout=20)
+        wait_for("x2 0 · Diosas 0 · Listas 0")
+        prefs = read_prefs()
+        expect(parse_current(prefs)["turn"] == 1, "doble toque reinicia en turno 1")
+        expect(len(history_runs(prefs)) == 2, "el doble toque archivó la carrera anterior")
+        screenshot("19-widget-reinicio.png")
+
+        log("SMOKE OK: app + widget + persistencia + mapa + historial + guía")
+        return 0
+    except Exception as exc:  # noqa: BLE001
+        log(f"FALLO: {exc}")
+        try:
+            screenshot("99-fallo.png")
+            xml = adb("exec-out", "cat", "/sdcard/ui.xml", check=False)
+            (OUT / "99-fallo.xml").write_text(xml, encoding="utf-8")
+            prefs = read_prefs()
+            (OUT / "99-prefs.txt").write_text(prefs.get("current_run", "") + "\n---\n" + prefs.get("history_runs", ""), encoding="utf-8")
+            log("prefs actuales:\n" + prefs.get("current_run", "<sin current_run>"))
+        except Exception as inner:  # noqa: BLE001
+            log(f"no se pudieron guardar los diagnósticos: {inner}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

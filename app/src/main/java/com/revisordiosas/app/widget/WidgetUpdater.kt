@@ -33,6 +33,14 @@ object WidgetUpdater {
         ids.forEach { id -> manager.updateAppWidget(id, views) }
     }
 
+    /**
+     * Vista previa que usa el smoke test de CI (solo en builds debug) para
+     * inflar exactamente el mismo RemoteViews del widget. No la usa la app
+     * release.
+     */
+    fun buildPreview(context: Context, state: AppState, feedback: String? = null): RemoteViews =
+        buildViews(context.applicationContext, state, feedback)
+
     private fun buildViews(context: Context, state: AppState, feedback: String?): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_layout)
         val current = state.current
