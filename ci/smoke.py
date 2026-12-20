@@ -252,6 +252,58 @@ def check_turn(expected: int) -> None:
            f"turno actual = {expected} (prefs: {current['turn'] if current else None})")
 
 
+def screen_density() -> float:
+    out = adb("shell", "wm", "density")
+    match = re.search(r"(\d+)", out)
+    if not match:
+        raise SmokeError(f"no pude leer la densidad de pantalla: {out!r}")
+    return int(match.group(1)) / 160.0
+
+
+def overlay_frame():
+    """Devuelve (x, y, ancho, alto) de la ventana TYPE_APPLICATION_OVERLAY, o None."""
+    out = adb("shell", "dumpsys", "window", "windows")
+    for block in re.split(r"\n  Window #", out):
+        if PKG not in block or "ty=APPLICATION_OVERLAY" not in block:
+            continue
+        attrs = re.search(r"mAttrs=\{\((-?\d+),(-?\d+)\)\((\d+)x(wrap|\d+)\)", block)
+        requested = re.search(r"Requested w=(\d+) h=(\d+)", block)
+        if not attrs:
+            continue
+        x, y, width = int(attrs.group(1)), int(attrs.group(2)), int(attrs.group(3))
+        if requested:
+            height = int(requested.group(2))
+        elif attrs.group(4) != "wrap":
+            height = int(attrs.group(4))
+        else:
+            raise SmokeError("no pude leer la altura de la ventana flotante")
+        return x, y, width, height
+    return None
+
+
+def dp(value: float, density: float) -> int:
+    return int(round(value * density))
+
+
+def floating_button_centers(frame, density: float):
+    """Centros de los 8 cuadrados según la geometría fija de floating_panel.xml."""
+    x, y, width, height = frame
+    inner = width - 2 * dp(8, density)
+    cell = inner / 4.0
+    xs = [int(x + dp(8, density) + cell * (i + 0.5)) for i in range(4)]
+    row1 = int(y + height - dp(80, density))
+    row2 = int(y + height - dp(31, density))
+    return xs, row1, row2
+
+
+def floating_header_controls(frame, density: float):
+    x, y, width, height = frame
+    header_center = int(y + dp(7, density) + (height - dp(115, density)) / 2.0)
+    collapse = (int(x + width - dp(57, density)), header_center)
+    close = (int(x + width - dp(23, density)), header_center)
+    return collapse, close
+
+
 def main() -> int:
     try:
         if not APK.exists():
@@ -412,7 +464,91 @@ def main() -> int:
         expect(len(history_runs(prefs)) == 2, "el doble toque archivó la carrera anterior")
         screenshot("19-widget-reinicio.png")
 
-        log("SMOKE OK: app + widget + persistencia + mapa + historial + guía")
+        # 11. Widget flotante real (overlay) sobre la app y sobre el inicio.
+        adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")
+        adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS", check=False)
+        density = screen_density()
+        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+        wait_for("Carrera", timeout=35)
+        # La app pudo quedar en la pestaña Guía antes de abrir la vista previa.
+        tap("Carrera")
+        wait_scrolling("WIDGET FLOTANTE", timeout=35)
+        wait_scrolling("Activar", timeout=20)
+        tap("Activar")
+        time.sleep(2.2)
+
+        services = adb("shell", "dumpsys", "activity", "services", PKG)
+        expect("FloatingWidgetService" in services and "isForeground=true" in services,
+               "servicio del widget flotante en primer plano")
+        frame = overlay_frame()
+        expect(frame is not None, "ventana flotante creada")
+        assert frame is not None
+        expect(frame[2] <= int(340 * density), f"el panel flotante no ocupa toda la pantalla (ancho {frame[2]} px)")
+        screenshot("20-flotante-sobre-app.png")
+
+        # Debe seguir visible sobre otra app (el inicio).
+        adb("shell", "input", "keyevent", "KEYCODE_HOME")
+        time.sleep(1.6)
+        frame = overlay_frame()
+        expect(frame is not None, "la ventana flotante sigue visible sobre el inicio")
+        assert frame is not None
+        screenshot("21-flotante-sobre-inicio.png")
+
+        xs, row1, row2 = floating_button_centers(frame, density)
+        # Turno +1 (fila 1, col 2) -> turno 2; x2 Carrera (col 4); Diosa roja (fila 2, col 2).
+        adb("shell", "input", "tap", str(xs[1]), str(row1))
+        time.sleep(0.7)
+        adb("shell", "input", "tap", str(xs[3]), str(row1))
+        time.sleep(0.7)
+        adb("shell", "input", "tap", str(xs[1]), str(row2))
+        time.sleep(1.0)
+        current = parse_current(read_prefs())
+        expect(current is not None and current["turn"] == 2, "turno 2 desde el widget flotante")
+        expect("2|C|RO|0" in current["marks"], "x2 Carrera y Diosa roja marcados desde el widget flotante")
+        screenshot("22-flotante-acciones.png")
+
+        # Arrastrar desde la cabecera.
+        header_y = int(frame[1] + dp(7, density) + (frame[3] - dp(115, density)) / 2.0)
+        drag_x = int(frame[0] + dp(100, density))
+        adb("shell", "input", "swipe", str(drag_x), str(header_y),
+            str(drag_x + dp(60, density)), str(header_y + dp(90, density)), "700")
+        time.sleep(1.0)
+        moved = overlay_frame()
+        expect(moved is not None, "panel flotante tras arrastrar")
+        assert moved is not None
+        expect((moved[0], moved[1]) != (frame[0], frame[1]), "el panel flotante se movió al arrastrarlo")
+        screenshot("23-flotante-arrastrado.png")
+
+        # Colapsar en burbuja.
+        collapse, close = floating_header_controls(moved, density)
+        adb("shell", "input", "tap", str(collapse[0]), str(collapse[1]))
+        time.sleep(1.1)
+        bubble = overlay_frame()
+        expect(bubble is not None, "burbuja flotante creada")
+        assert bubble is not None
+        expect(abs(bubble[2] - dp(58, density)) <= 4 and abs(bubble[3] - dp(58, density)) <= 4,
+               f"burbuja de 58 dp ({bubble[2]}x{bubble[3]} px, densidad {density})")
+        screenshot("24-flotante-burbuja.png")
+
+        # Tocar la burbuja vuelve a abrir el panel.
+        adb("shell", "input", "tap", str(bubble[0] + bubble[2] // 2), str(bubble[1] + bubble[3] // 2))
+        time.sleep(1.1)
+        reopened = overlay_frame()
+        expect(reopened is not None and reopened[2] > bubble[2] + dp(100, density),
+               "tocar la burbuja reabre el panel")
+        assert reopened is not None
+
+        # Cerrar desde × y comprobar que desaparece la ventana y el servicio.
+        _, close = floating_header_controls(reopened, density)
+        adb("shell", "input", "tap", str(close[0]), str(close[1]))
+        time.sleep(1.4)
+        expect(overlay_frame() is None, "el panel flotante se cierra con ×")
+        services = adb("shell", "dumpsys", "activity", "services", PKG)
+        expect("FloatingWidgetService" not in services or "isForeground=true" not in services,
+               "el servicio flotante se detiene al cerrar")
+        screenshot("25-flotante-cerrado.png")
+
+        log("SMOKE OK: app + widget + flotante + persistencia + mapa + historial + guía")
         return 0
     except Exception as exc:  # noqa: BLE001
         log(f"FALLO: {exc}")

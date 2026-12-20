@@ -162,26 +162,39 @@ Kamigame y Game8 recomiendan usar la sabiduría pronto salvo excepciones concret
 
 | Lo que pidió el usuario | Cómo queda en la app |
 | --- | --- |
-| App Android para el teléfono | Kotlin + Jetpack Compose, `minSdk 26`, APK debug firmado publicado por CI |
-| Widget activo durante el juego | Widget de inicio 4×2 con RemoteViews y botones que actúan sobre el turno actual |
+| App Android para el teléfono | Kotlin + Jetpack Compose, `minSdk 26`, APK release firmado publicado por CI |
+| Widget activo durante el juego | **Widget flotante** pequeño y arrastrable sobre el juego (overlay con `TYPE_APPLICATION_OVERLAY`), colapsable a un rombo de 58 dp; además, widget de inicio 4×2 opcional |
 | «Turnos que tenemos doble rombos» | Botones x2 Entreno / x2 Carrera (y x2 Otro en la app); contador, desglose por origen, porcentaje y mapa por turno |
 | «Activación de diosa» | Tres botones de color; contador total y por diosa; registro del turno |
 | «Cuántos turnos tenemos lista la activación pero no la ejecutamos» | Botón Lista sin usar por turno; total, racha actual, espera más larga y número de esperas |
 | «Turnos incrementales» | Solo existe Turno +1; no se puede saltar ni retroceder; se detiene en 78; cada marca queda ligada a un número de turno |
-| «Un cuadrado para iniciar» | Botón Iniciar: empieza en el turno 1; con una carrera en curso pide un segundo toque en menos de 5 s; la anterior se archiva en el historial |
+| «Un cuadrado para iniciar» | Botón Iniciar (en el widget flotante, el de inicio y la app): empieza en el turno 1; con una carrera en curso pide un segundo toque en menos de 5 s; la anterior se archiva en el historial |
 | «Cuántos turnos tenemos en ese escenario» | 78 turnos, mostrados en cabecera, barra de progreso, mapa, guía y pruebas unitarias |
 | «En algunas carreras nos dan 2 rombos» | Botón x2 Carrera; avisos de tope 7/8 en la guía y en el diálogo de Make Debut; explicación de carreras objetivo y metas de solo fans |
 
+### Widget flotante: requisito posterior del usuario
+
+El pedido inicial hablaba de un widget activo durante el juego. Tras probar el widget de inicio clásico, el usuario pidió que **fuera flotante y que no ocupara toda la pantalla**. La app se reorganizó alrededor de un **overlay** (`FloatingWidgetService` + `WindowManager`, `TYPE_APPLICATION_OVERLAY`):
+
+- panel compacto de ~320 × 160 dp con los ocho cuadrados;
+- arrastrable desde la cabecera;
+- colapsable en un rombo de 58 dp;
+- cerrable desde el panel o desde la notificación;
+- posición recordada;
+- el widget de inicio 4×2 se conserva como extra opcional.
+
+Esto añade permisos que antes no estaban: `SYSTEM_ALERT_WINDOW` («Mostrar sobre otras apps»), `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` para mantener el panel vivo y `POST_NOTIFICATIONS` para la notificación del servicio. Sigue **sin** `INTERNET`, accesibilidad o captura de pantalla.
+
 ### Por qué el registro es manual
 
-La app **no lee la pantalla del juego** ni usa accesibilidad, captura de pantalla o permisos especiales. Eso evita permisos invasivos, consumo y fragilidad; el precio es que el usuario marca los eventos con los cuadrados del widget. Es coherente con el pedido: «pequeños cuadrados para darle click y así informamos qué es lo que estamos haciendo».
+La app **no lee la pantalla del juego** ni usa accesibilidad o captura de pantalla. Eso evita permisos invasivos, consumo y fragilidad; el precio es que el usuario marca los eventos con los cuadrados del widget flotante. Es coherente con el pedido: «pequeños cuadrados para darle click y así informamos qué es lo que estamos haciendo».
 
 ### Simplificaciones conscientes
 
 - **Un x2 por turno.** El juego puede dar un tercer fragmento con la carta «Progenitors and Guides», pero el turno sigue siendo un solo turno con doble. Si en el futuro se quiere registrar el tercio extra, se puede añadir un contador de fragmentos.
 - **«Lista sin usar» se marca por turno.** No se deduce automáticamente de los fragmentos porque la app no lleva el conteo de fragmentos; el usuario indicó que esos datos se ingresan a mano. Se puede añadir un contador de fragmentos 0–8 en una siguiente iteración.
 - **La final y las carreras especiales no se marcan automáticamente.** El widget registra lo que el usuario toca; la guía y el diálogo de turno explican qué hito cae en cada turno.
-- **«x2 Otro» no está en el widget.** Se reserva para la app porque el caso más común es entreno o carrera; el widget tiene los 8 cuadrados principales para caber en 4×2.
+- **«x2 Otro» no está en el widget.** Se reserva para la app porque el caso más común es entreno o carrera; el widget tiene los 8 cuadrados principales para caber en 4×2 (y el flotante en ~320 × 160 dp).
 
 ## 6. Fuentes consultadas
 
