@@ -520,10 +520,9 @@ private fun MetricBlock(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.clip(RoundedCornerShape(16.dp)).padding(vertical = 2.dp),
-        horizontalAlignment = Alignment.Start,
-    ) {
+    // Misma estructura que SummaryMetric (Historial), que se renderiza bien:
+    // sin clip ni padding en el Column y con una línea explícita para el caption.
+    Column(modifier = modifier) {
         Text(
             text = value,
             style = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 38.sp),
@@ -532,13 +531,14 @@ private fun MetricBlock(
         Spacer(Modifier.height(1.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             color = DiosaPalette.TextPrimary,
             maxLines = 1,
         )
+        Spacer(Modifier.height(1.dp))
         Text(
             text = sublabel,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
             color = DiosaPalette.TextMuted,
             maxLines = 1,
         )
