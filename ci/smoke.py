@@ -470,9 +470,13 @@ def main() -> int:
         density = screen_density()
         # CLEAR_TOP: la vista previa de depuración quedó encima de MainActivity.
         adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", "--activity-clear-top")
-        wait_for("Carrera", timeout=35)
-        # La app pudo quedar en la pestaña Guía antes de abrir la vista previa.
-        tap("Carrera")
+        wait_for("Guía", timeout=35)
+        # Si la app volvió en Guía/Historial, Atrás regresa a Carrera (BackHandler).
+        # No se toca el texto "Carrera" porque también es el botón x2 Carrera de
+        # las acciones rápidas y marcaría un doble sin querer.
+        if not matching_nodes("WIDGET FLOTANTE"):
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            time.sleep(0.8)
         wait_scrolling("WIDGET FLOTANTE", timeout=35)
         wait_scrolling("Activar", timeout=20)
         tap("Activar")

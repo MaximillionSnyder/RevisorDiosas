@@ -22,7 +22,7 @@ En la pestaña **Actions** de cada run quedan el artefacto debug (`revisora-de-d
 
 ## Widget flotante
 
-![Widget flotante sobre el inicio](docs/verificacion/capturas/flotante.png)
+![Widget flotante sobre la app](docs/verificacion/capturas/flotante.png)
 
 Así se ve el panel (el esquema es orientativo; el real usa el tema oscuro y los colores de las tres diosas):
 
@@ -63,6 +63,21 @@ Detalles de comportamiento:
 ### Widget de inicio opcional (4×2)
 
 Además del flotante, la app trae un widget de inicio clásico de 4×2 con los mismos ocho cuadrados y un botón **Abrir** para la app. Se añade manteniendo pulsado un hueco en la pantalla de inicio → **Widgets** → **Revisora de Diosas**. Es opcional: el flotante es el pensado para usar durante la partida.
+
+## Capturas
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/verificacion/capturas/flotante.png" width="270" alt="Widget flotante activo sobre la app"><br><sub>Widget flotante en un POCO X6 Pro 5G</sub></td>
+    <td align="center"><img src="docs/verificacion/capturas/flotante-burbuja.png" width="270" alt="Widget flotante colapsado en un rombo"><br><sub>Colapsado en el rombo de 58 dp</sub></td>
+    <td align="center"><img src="docs/verificacion/capturas/carrera.png" width="270" alt="Pantalla Carrera"><br><sub>Pestaña Carrera</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/verificacion/capturas/resumen.png" width="270" alt="Resumen de la carrera"><br><sub>Resumen y mapa</sub></td>
+    <td align="center"><img src="docs/verificacion/capturas/historial.png" width="270" alt="Historial"><br><sub>Historial con promedios</sub></td>
+    <td align="center"><img src="docs/verificacion/capturas/guia.png" width="270" alt="Guía de Grandmasters"><br><sub>Guía integrada</sub></td>
+  </tr>
+</table>
 
 ## La app
 
