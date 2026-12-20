@@ -468,7 +468,8 @@ def main() -> int:
         adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")
         adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS", check=False)
         density = screen_density()
-        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+        # CLEAR_TOP: la vista previa de depuración quedó encima de MainActivity.
+        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", "--activity-clear-top")
         wait_for("Carrera", timeout=35)
         # La app pudo quedar en la pestaña Guía antes de abrir la vista previa.
         tap("Carrera")
