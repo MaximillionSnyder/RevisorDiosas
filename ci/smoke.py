@@ -165,13 +165,15 @@ def is_visible(node: ET.Element) -> bool:
 
 
 def swipe_content(up: bool = True) -> None:
+    # Desplazamiento corto y lento (sin fling) para no saltarse tarjetas como
+    # el resumen al buscar texto con wait_scrolling.
     width, height = screen_size()
     x = width // 2
     if up:
-        start, end = int(height * 0.70), int(height * 0.32)
+        start, end = int(height * 0.60), int(height * 0.43)
     else:
-        start, end = int(height * 0.32), int(height * 0.70)
-    adb("shell", "input", "swipe", str(x), str(start), str(x), str(end), "350")
+        start, end = int(height * 0.43), int(height * 0.60)
+    adb("shell", "input", "swipe", str(x), str(start), str(x), str(end), "900")
     time.sleep(0.8)
 
 
@@ -181,7 +183,7 @@ def wait_scrolling(
     contains: bool = False,
     timeout: int = 40,
     direction: str = "down",
-    max_swipes: int = 7,
+    max_swipes: int = 10,
 ) -> ET.Element:
     """Busca un texto visible; si está fuera de pantalla, hace scroll."""
     deadline = time.time() + timeout
