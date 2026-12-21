@@ -50,24 +50,25 @@ enum class Goddess(
     }
 }
 
-/** Lo que puede estar marcado en un turno. */
+/**
+ * Lo que puede estar marcado manualmente en un turno: como máximo un x2 y una
+ * diosa activada. «Lista sin usar» ya no se marca: se deduce de los rombos.
+ */
 data class TurnMarks(
     val doubleSource: DoubleSource? = null,
     val goddess: Goddess? = null,
-    val readyUnused: Boolean = false,
 ) {
-    val isEmpty: Boolean get() = doubleSource == null && goddess == null && !readyUnused
-
-    /** Una activación ejecutada en el turno no puede contar también como "lista sin usar". */
-    fun normalized(): TurnMarks = if (goddess != null) copy(readyUnused = false) else this
+    val isEmpty: Boolean get() = doubleSource == null && goddess == null
 }
 
 /**
  * Una carrera de Grandmasters en curso o archivada.
  *
  * [turn] es el turno actual (1..78) y [marks] guarda, por número de turno, lo
- * registrado: un x2 como máximo, una diosa como máximo y/o la marca de lista
- * sin usar. Los turnos siempre avanzan de uno en uno; no se puede saltar.
+ * registrado a mano: un x2 como máximo y una diosa como máximo. Los turnos
+ * siempre avanzan de uno en uno; no se puede saltar. Los rombos, las
+ * activaciones válidas y los turnos de «lista sin usar» se calculan con
+ * [fragmentTimeline] y las reglas de [FragmentRules.kt].
  */
 data class RunState(
     val id: Long,
@@ -77,7 +78,6 @@ data class RunState(
 ) {
     val currentMarks: TurnMarks get() = marks[turn] ?: TurnMarks()
     val isAtFinal: Boolean get() = turn >= Grandmasters.TOTAL_TURNS
-    val canMarkReady: Boolean get() = currentMarks.goddess == null
 
     fun marksAt(turn: Int): TurnMarks = marks[turn] ?: TurnMarks()
 
@@ -86,47 +86,57 @@ data class RunState(
     fun nextTurn(): RunState =
         if (turn < Grandmasters.TOTAL_TURNS) copy(turn = turn + 1) else this
 
-    /** Si el turno actual ya tiene ese origen, lo quita; si tiene otro, lo cambia. */
+    /**
+     * Marca, cambia o quita el x2 del turno actual. Se bloquea si las reglas
+     * de rombos no permiten doble (turnos 1–2, 7 rombos o sabiduría llena).
+     * Si al quitar el x2 una diosa marcada en el mismo turno deja de ser
+     * activable, la activación también se quita para mantener la carrera válida.
+     */
     fun toggleDouble(source: DoubleSource): RunState {
         val current = currentMarks
         val nextSource = if (current.doubleSource == source) null else source
-        return withCurrentMarks(current.copy(doubleSource = nextSource))
-    }
-
-    /** Si el turno actual ya tiene esa diosa, deshace la activación; si no, la fija y quita "lista". */
-    fun toggleGoddess(goddess: Goddess): RunState {
-        val current = currentMarks
-        val next = if (current.goddess == goddess) {
-            current.copy(goddess = null)
-        } else {
-            current.copy(goddess = goddess, readyUnused = false)
+        if (nextSource != null && !currentFragments().canDouble) return this
+        var next = current.copy(doubleSource = nextSource)
+        if (next.goddess != null && !withCurrentMarks(next).currentFragments().activation) {
+            next = next.copy(goddess = null)
         }
         return withCurrentMarks(next)
     }
 
-    /** Marca o desmarca "lista sin usar" en el turno actual. No permite marcar si ya se activó una diosa. */
-    fun toggleReady(): RunState {
+    /**
+     * Marca, cambia o quita la diosa activada en el turno actual. Solo se
+     * permite si la sabiduría está llena o se llena con la acción de este turno.
+     */
+    fun toggleGoddess(goddess: Goddess): RunState {
         val current = currentMarks
-        if (current.goddess != null) return this
-        return withCurrentMarks(current.copy(readyUnused = !current.readyUnused))
+        val deselect = current.goddess == goddess
+        if (!deselect && !currentFragments().canActivate) return this
+        val next = if (deselect) current.copy(goddess = null) else current.copy(goddess = goddess)
+        return withCurrentMarks(next)
+    }
+
+    /** Reemplaza las marcas de un turno alcanzado sin validar (para el diálogo). */
+    fun replaceMarks(turn: Int, marks: TurnMarks): RunState {
+        if (turn !in 1..this.turn) return this
+        val updated = this.marks.toMutableMap()
+        if (marks.isEmpty) updated.remove(turn) else updated[turn] = marks
+        return copy(marks = updated)
     }
 
     /**
      * Sustituye lo marcado en un turno ya alcanzado (edición desde el mapa).
-     * Ignora turnos futuros o fuera de rango.
+     * Devuelve la carrera sin cambios si el resultado incumple las reglas de
+     * rombos en ese turno o en cualquier turno posterior.
      */
     fun withMarks(turn: Int, marks: TurnMarks): RunState {
         if (turn !in 1..this.turn) return this
-        val clean = marks.normalized()
-        val updated = this.marks.toMutableMap()
-        if (clean.isEmpty) updated.remove(turn) else updated[turn] = clean
-        return copy(marks = updated)
+        val candidate = replaceMarks(turn, marks)
+        return if (candidate.firstRuleViolation() == null) candidate else this
     }
 
     private fun withCurrentMarks(marks: TurnMarks): RunState {
-        val clean = marks.normalized()
         val updated = this.marks.toMutableMap()
-        if (clean.isEmpty) updated.remove(turn) else updated[turn] = clean
+        if (marks.isEmpty) updated.remove(turn) else updated[turn] = marks
         return copy(marks = updated)
     }
 
@@ -147,6 +157,7 @@ data class RunStats(
     val doubleShare: Double,
     val goddessActivations: Int,
     val activationsByGoddess: Map<Goddess, Int>,
+    /** Turnos en que la sabiduría estaba llena al empezar y no se activó (automático). */
     val readyUnusedTurns: Int,
     val waitBlocks: List<WaitBlock>,
     val currentWaitStreak: Int,
@@ -156,24 +167,33 @@ data class RunStats(
 
 fun RunState.stats(): RunStats {
     val elapsed = turn.coerceIn(0, Grandmasters.TOTAL_TURNS)
+    val timeline = fragmentTimeline()
     val doubles = DoubleSource.entries.associateWith { 0 }.toMutableMap()
     val goddesses = Goddess.entries.associateWith { 0 }.toMutableMap()
-    val readyTurns = mutableListOf<Int>()
     var doubleTurns = 0
     var activations = 0
 
-    marks.toSortedMap().forEach { (turnNumber, marks) ->
-        if (turnNumber !in 1..elapsed) return@forEach
-        marks.doubleSource?.let {
-            doubleTurns++
-            doubles[it] = (doubles[it] ?: 0) + 1
+    timeline.forEach { info ->
+        if (info.turn > elapsed) return@forEach
+        val marks = marks[info.turn] ?: return@forEach
+        // Solo cuentan las marcas que son válidas según las reglas de rombos.
+        if (info.double) {
+            marks.doubleSource?.let {
+                doubleTurns++
+                doubles[it] = (doubles[it] ?: 0) + 1
+            }
         }
-        marks.goddess?.let {
-            activations++
-            goddesses[it] = (goddesses[it] ?: 0) + 1
+        if (info.activation) {
+            marks.goddess?.let {
+                activations++
+                goddesses[it] = (goddesses[it] ?: 0) + 1
+            }
         }
-        if (marks.readyUnused && marks.goddess == null) readyTurns.add(turnNumber)
     }
+
+    val readyTurns = timeline
+        .filter { it.turn <= elapsed && it.waiting }
+        .map { it.turn }
 
     val blocks = mutableListOf<WaitBlock>()
     readyTurns.forEach { t ->

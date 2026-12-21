@@ -147,6 +147,12 @@ fun GuiaScreen() {
                 accent = DiosaPalette.Teal,
             )
             Spacer(Modifier.height(10.dp))
+            BulletRow("La app suma 1 rombo por turno desde el turno 3 y 2 cuando marcas un x2. Al llegar a 8 llena la barra:", accent = DiosaPalette.Gold)
+            Spacer(Modifier.height(7.dp))
+            BulletRow("Con 7 u 8 rombos bloquea los x2; con menos de 8 bloquea las diosas; al activar una diosa consume los 8 y ese turno ya no suma rombos.", accent = DiosaPalette.Gold)
+            Spacer(Modifier.height(7.dp))
+            BulletRow("El color de la sabiduría no se calcula: el jugador elige qué diosa activó. Los fragmentos extra de la carta «Progenitors and Guides» no se registran aparte.", accent = DiosaPalette.TextSecondary)
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = "¿De qué color sale la sabiduría? Manda el 1.º y el 5.º fragmento: si coinciden, sale ese color; si no, gana el que más veces aparezca de esos dos en la fila (empate = aleatorio). El tercer color no cuenta.",
                 style = MaterialTheme.typography.bodySmall,
@@ -223,14 +229,16 @@ fun GuiaScreen() {
                 color = DiosaPalette.TextSecondary,
             )
             Spacer(Modifier.height(10.dp))
-            BulletRow("Marca «Lista sin usar» en cada turno en que la sabiduría estaba lista y decidiste esperar.", accent = DiosaPalette.Teal)
+            BulletRow("No hay que marcar nada: si la sabiduría está llena al empezar el turno y no activas una diosa, ese turno cuenta como lista sin usar.", accent = DiosaPalette.Teal)
             Spacer(Modifier.height(7.dp))
-            BulletRow("Cuando actives la diosa, marca su color: la marca de lista de ese mismo turno se limpia sola.", accent = DiosaPalette.Teal)
+            BulletRow("En el widget flotante, el cuadrado «Lista sin usar» se ilumina solo en los turnos de espera. Si lo tocas, solo te informa; no se puede anotar a mano.", accent = DiosaPalette.Teal)
             Spacer(Modifier.height(7.dp))
-            BulletRow("En el resumen ves el total de turnos, la racha actual, la espera más larga y cuántas esperas hubo.", accent = DiosaPalette.Teal)
+            BulletRow("Si activas una diosa en ese turno, ese turno no cuenta como espera: se consumen los 8 rombos y el siguiente turno empieza de 0.", accent = DiosaPalette.Teal)
+            Spacer(Modifier.height(7.dp))
+            BulletRow("En el resumen ves el total de turnos de espera, la racha actual, la espera más larga y cuántos episodios hubo.", accent = DiosaPalette.Teal)
             Spacer(Modifier.height(10.dp))
             NoticeBanner(
-                text = "Ejemplo: si la sabiduría estuvo lista en los turnos 20, 21 y 22, y la activaste en el 23, marca «Lista sin usar» en 20–22 y «Diosa» en el 23. El resumen contará 3 turnos de espera.",
+                text = "Ejemplo: si la sabiduría se llena al final del turno 10 y la activas en el 13, los turnos 11 y 12 cuentan como lista sin usar (2 turnos de espera) y el 13 como diosa. Si la activas en el mismo turno 10, no hay espera.",
                 accent = DiosaPalette.Teal,
             )
             Spacer(Modifier.height(8.dp))
@@ -250,7 +258,7 @@ fun GuiaScreen() {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Arrástralo desde la cabecera para moverlo. Pulsa — para colapsarlo en un rombo de 58 dp; toca el rombo para volver a abrirlo. Pulsa × (o «Cerrar» en la notificación) para apagarlo. La posición se recuerda entre sesiones.",
+                text = "La cabecera muestra los rombos que llevas (Rombos X/8): con la barra llena los x2 se apagan y solo puedes activar una diosa; al activarla, ese turno no suma rombos y el siguiente empieza de 0. Arrástralo desde la cabecera para moverlo. Pulsa — para colapsarlo en un rombo de 58 dp; toca el rombo para volver a abrirlo. Pulsa × (o «Cerrar» en la notificación) para apagarlo.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = DiosaPalette.TextSecondary,
             )
@@ -267,17 +275,17 @@ fun GuiaScreen() {
             )
             WidgetActionRow(
                 "x2 Entreno / x2 Carrera",
-                "Marcan que el turno actual tuvo un doble de fragmentos. Toca el mismo botón otra vez para deshacerlo. Un turno solo puede tener un x2.",
+                "Marcan que el turno actual tuvo un doble de fragmentos (2 rombos). Solo se pueden marcar desde el turno 3 y con 6 rombos o menos: con 7 ya no salen dobles y con 8 no se gana ninguno. La app los bloquea y te avisa; toca el mismo botón otra vez para deshacerlo.",
                 DiosaPalette.Gold,
             )
             WidgetActionRow(
                 "Diosa azul / roja / amarilla",
-                "Registran qué sabiduría activaste en el turno actual. Tocar el mismo color otra vez deshace la activación; tocar otro color la cambia.",
+                "Registran qué sabiduría activaste. Solo se puede marcar una diosa cuando la sabiduría está llena (u queda llena con la acción de este turno). Tocar el mismo color otra vez deshace la activación; tocar otro color la cambia.",
                 DiosaPalette.Violet,
             )
             WidgetActionRow(
                 "Lista sin usar",
-                "Marca que en este turno la sabiduría estaba lista y no la activaste. Tócalo otra vez para deshacerlo. Si ya activaste una diosa en el turno, el widget te avisa de que no aplica.",
+                "Es automático: se ilumina cuando la sabiduría estaba llena al empezar el turno y no activaste una diosa. No se marca a mano; si lo tocas, te dice cuántos rombos llevas. Mientras esperas, los x2 siguen bloqueados.",
                 DiosaPalette.Teal,
             )
             Spacer(Modifier.height(8.dp))

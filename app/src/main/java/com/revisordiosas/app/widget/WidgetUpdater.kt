@@ -16,6 +16,7 @@ import com.revisordiosas.app.model.DoubleSource
 import com.revisordiosas.app.model.Goddess
 import com.revisordiosas.app.model.Grandmasters
 import com.revisordiosas.app.model.RunState
+import com.revisordiosas.app.model.currentFragments
 import com.revisordiosas.app.model.stats
 
 /** Construye y publica el RemoteViews del widget con el estado actual. */
@@ -56,12 +57,13 @@ object WidgetUpdater {
             },
         )
 
+        val info = current?.currentFragments()
         val summary = when {
             feedback != null -> feedback
             current == null -> "78 turnos · 3 diosas · pulsa Iniciar"
             else -> {
                 val stats = current.stats()
-                "x2 ${stats.doubleTurns} · Diosas ${stats.goddessActivations} · Listas ${stats.readyUnusedTurns}"
+                "Rombos ${info?.after ?: 0}/8 · x2 ${stats.doubleTurns} · Diosas ${stats.goddessActivations} · Listas ${stats.readyUnusedTurns}"
             }
         }
         views.setTextViewText(R.id.txt_feedback, summary)
@@ -99,18 +101,19 @@ object WidgetUpdater {
 
         val doubleTrainingActive = marks?.doubleSource == DoubleSource.TRAINING
         val doubleRaceActive = marks?.doubleSource == DoubleSource.RACE
+        val canDouble = current != null && info?.canDouble == true
         styleButton(
             views = views,
             id = R.id.btn_double_training,
             label = context.getString(R.string.widget_double_training),
             background = when {
                 doubleTrainingActive -> R.drawable.widget_btn_gold
-                current == null -> R.drawable.widget_btn_disabled
+                !canDouble -> R.drawable.widget_btn_disabled
                 else -> R.drawable.widget_btn_bg
             },
             textColor = when {
                 doubleTrainingActive -> colors.darkText
-                current == null -> colors.disabledText
+                !canDouble -> colors.disabledText
                 else -> colors.text
             },
         )
@@ -124,12 +127,12 @@ object WidgetUpdater {
             label = context.getString(R.string.widget_double_race),
             background = when {
                 doubleRaceActive -> R.drawable.widget_btn_gold
-                current == null -> R.drawable.widget_btn_disabled
+                !canDouble -> R.drawable.widget_btn_disabled
                 else -> R.drawable.widget_btn_bg
             },
             textColor = when {
                 doubleRaceActive -> colors.darkText
-                current == null -> colors.disabledText
+                !canDouble -> colors.disabledText
                 else -> colors.text
             },
         )
@@ -147,6 +150,7 @@ object WidgetUpdater {
             activeBackground = R.drawable.widget_btn_blue,
             marks = marks,
             hasRun = current != null,
+            canActivate = info?.canActivate == true,
             colors = colors,
         )
         bindGoddessButton(
@@ -158,6 +162,7 @@ object WidgetUpdater {
             activeBackground = R.drawable.widget_btn_red,
             marks = marks,
             hasRun = current != null,
+            canActivate = info?.canActivate == true,
             colors = colors,
         )
         bindGoddessButton(
@@ -169,25 +174,19 @@ object WidgetUpdater {
             activeBackground = R.drawable.widget_btn_yellow,
             marks = marks,
             hasRun = current != null,
+            canActivate = info?.canActivate == true,
             colors = colors,
         )
 
-        val readyActive = marks?.readyUnused == true
-        val readyBlocked = marks?.goddess != null
+        // «Lista sin usar» es automático: se enciende cuando la sabiduría está
+        // llena al empezar el turno y no se activó. El toque solo informa.
+        val readyActive = info?.waiting == true
         styleButton(
             views = views,
             id = R.id.btn_ready,
             label = context.getString(R.string.widget_ready),
-            background = when {
-                readyActive -> R.drawable.widget_btn_teal
-                current == null || readyBlocked -> R.drawable.widget_btn_disabled
-                else -> R.drawable.widget_btn_bg
-            },
-            textColor = when {
-                readyActive -> colors.darkText
-                current == null || readyBlocked -> colors.disabledText
-                else -> colors.text
-            },
+            background = if (readyActive) R.drawable.widget_btn_teal else R.drawable.widget_btn_disabled,
+            textColor = if (readyActive) colors.darkText else colors.disabledText,
         )
         bindAction(context, views, R.id.btn_ready, TrackerWidgetProvider.ACTION_READY, RequestCodes.READY)
 
@@ -203,21 +202,23 @@ object WidgetUpdater {
         activeBackground: Int,
         marks: com.revisordiosas.app.model.TurnMarks?,
         hasRun: Boolean,
+        canActivate: Boolean,
         colors: WidgetColors,
     ) {
         val active = marks?.goddess == goddess
+        val available = hasRun && canActivate
         styleButton(
             views = views,
             id = id,
             label = label,
             background = when {
                 active -> activeBackground
-                !hasRun -> R.drawable.widget_btn_disabled
+                !available -> R.drawable.widget_btn_disabled
                 else -> R.drawable.widget_btn_bg
             },
             textColor = when {
                 active -> colors.darkText
-                !hasRun -> colors.disabledText
+                !available -> colors.disabledText
                 else -> colors.text
             },
         )

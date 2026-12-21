@@ -32,6 +32,7 @@ import com.revisordiosas.app.data.TrackerRepository
 import com.revisordiosas.app.model.DoubleSource
 import com.revisordiosas.app.model.Goddess
 import com.revisordiosas.app.model.Grandmasters
+import com.revisordiosas.app.model.currentFragments
 import com.revisordiosas.app.model.stats
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -302,7 +303,7 @@ class FloatingWidgetService : Service() {
             runAction { TrackerActions.toggleGoddess(repo, Goddess.YELLOW) }
         }
         panelView.findViewById<View>(R.id.btn_ready).setOnClickListener {
-            runAction { TrackerActions.toggleReady(repo) }
+            runAction { TrackerActions.readyInfo(repo) }
         }
         panelView.findViewById<View>(R.id.btn_collapse).setOnClickListener {
             savePanelPosition()
@@ -441,6 +442,7 @@ class FloatingWidgetService : Service() {
     private fun render() {
         val current = currentState.current
         val marks = current?.currentMarks
+        val info = current?.currentFragments()
         val turnText = when {
             current == null -> "Sin carrera"
             current.isAtFinal -> "Final · ${Grandmasters.TOTAL_TURNS} / ${Grandmasters.TOTAL_TURNS}"
@@ -451,7 +453,7 @@ class FloatingWidgetService : Service() {
             current == null -> "78 turnos · 3 diosas · pulsa Iniciar"
             else -> {
                 val stats = current.stats()
-                "x2 ${stats.doubleTurns} · Diosas ${stats.goddessActivations} · Listas ${stats.readyUnusedTurns}"
+                "Rombos ${info?.after ?: 0}/8 · x2 ${stats.doubleTurns} · Diosas ${stats.goddessActivations} · Listas ${stats.readyUnusedTurns}"
             }
         }
         val text = getColor(R.color.widget_text)
@@ -477,17 +479,18 @@ class FloatingWidgetService : Service() {
             background = if (current != null && !current.isAtFinal) R.drawable.widget_btn_accent else R.drawable.widget_btn_disabled,
             textColor = if (current != null && !current.isAtFinal) text else disabled,
         )
+        val canDouble = current != null && info?.canDouble == true
         styleButton(
             R.id.btn_double_training,
             label = getString(R.string.widget_double_training),
             background = when {
                 marks?.doubleSource == DoubleSource.TRAINING -> R.drawable.widget_btn_gold
-                current == null -> R.drawable.widget_btn_disabled
+                !canDouble -> R.drawable.widget_btn_disabled
                 else -> R.drawable.widget_btn_bg
             },
             textColor = when {
                 marks?.doubleSource == DoubleSource.TRAINING -> dark
-                current == null -> disabled
+                !canDouble -> disabled
                 else -> text
             },
         )
@@ -496,42 +499,34 @@ class FloatingWidgetService : Service() {
             label = getString(R.string.widget_double_race),
             background = when {
                 marks?.doubleSource == DoubleSource.RACE -> R.drawable.widget_btn_gold
-                current == null -> R.drawable.widget_btn_disabled
+                !canDouble -> R.drawable.widget_btn_disabled
                 else -> R.drawable.widget_btn_bg
             },
             textColor = when {
                 marks?.doubleSource == DoubleSource.RACE -> dark
-                current == null -> disabled
+                !canDouble -> disabled
                 else -> text
             },
         )
+        val canActivate = current != null && info?.canActivate == true
         styleGoddessButton(
             R.id.btn_goddess_blue, Goddess.BLUE, R.string.widget_goddess_blue, R.drawable.widget_btn_blue,
-            marks?.goddess, current != null, text, dark, disabled,
+            marks?.goddess, current != null, canActivate, text, dark, disabled,
         )
         styleGoddessButton(
             R.id.btn_goddess_red, Goddess.RED, R.string.widget_goddess_red, R.drawable.widget_btn_red,
-            marks?.goddess, current != null, text, dark, disabled,
+            marks?.goddess, current != null, canActivate, text, dark, disabled,
         )
         styleGoddessButton(
             R.id.btn_goddess_yellow, Goddess.YELLOW, R.string.widget_goddess_yellow, R.drawable.widget_btn_yellow,
-            marks?.goddess, current != null, text, dark, disabled,
+            marks?.goddess, current != null, canActivate, text, dark, disabled,
         )
-        val readyActive = marks?.readyUnused == true
-        val readyBlocked = marks?.goddess != null
+        val readyActive = info?.waiting == true
         styleButton(
             R.id.btn_ready,
             label = getString(R.string.widget_ready),
-            background = when {
-                readyActive -> R.drawable.widget_btn_teal
-                current == null || readyBlocked -> R.drawable.widget_btn_disabled
-                else -> R.drawable.widget_btn_bg
-            },
-            textColor = when {
-                readyActive -> dark
-                current == null || readyBlocked -> disabled
-                else -> text
-            },
+            background = if (readyActive) R.drawable.widget_btn_teal else R.drawable.widget_btn_disabled,
+            textColor = if (readyActive) dark else disabled,
         )
 
         bubbleTurn.text = current?.turn?.toString() ?: "–"
@@ -548,22 +543,24 @@ class FloatingWidgetService : Service() {
         activeBackground: Int,
         activeGoddess: Goddess?,
         hasRun: Boolean,
+        canActivate: Boolean,
         textColor: Int,
         darkText: Int,
         disabledText: Int,
     ) {
         val active = activeGoddess == goddess
+        val available = hasRun && canActivate
         styleButton(
             id,
             label = getString(labelRes),
             background = when {
                 active -> activeBackground
-                !hasRun -> R.drawable.widget_btn_disabled
+                !available -> R.drawable.widget_btn_disabled
                 else -> R.drawable.widget_btn_bg
             },
             textColor = when {
                 active -> darkText
-                !hasRun -> disabledText
+                !available -> disabledText
                 else -> textColor
             },
         )

@@ -5,6 +5,8 @@ import androidx.core.content.edit
 import com.revisordiosas.app.model.RunCodec
 import com.revisordiosas.app.model.RunState
 import com.revisordiosas.app.model.TurnMarks
+import com.revisordiosas.app.model.firstRuleViolation
+import com.revisordiosas.app.model.normalizedToFragmentRules
 import com.revisordiosas.app.widget.WidgetUpdater
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,8 +24,6 @@ data class StartOutcome(
 )
 
 enum class NextResult { ADVANCED, AT_FINAL, NO_RUN }
-
-enum class ReadyResult { MARKED, UNMARKED, BLOCKED_BY_GODDESS, NO_RUN }
 
 /**
  * Única fuente de verdad para la app y el widget.
@@ -78,23 +78,19 @@ class TrackerRepository private constructor(context: Context) {
         return true
     }
 
-    @Synchronized
-    fun toggleReady(): ReadyResult {
-        val state = _state.value
-        val current = state.current ?: return ReadyResult.NO_RUN
-        if (current.currentMarks.goddess != null) return ReadyResult.BLOCKED_BY_GODDESS
-        val wasReady = current.currentMarks.readyUnused
-        publish(current.toggleReady(), state.history)
-        return if (wasReady) ReadyResult.UNMARKED else ReadyResult.MARKED
-    }
-
-    /** Reemplaza lo marcado en un turno ya alcanzado (edición desde el mapa). */
+    /**
+     * Reemplaza lo marcado en un turno ya alcanzado (edición desde el mapa).
+     * Devuelve false si el cambio incumple las reglas de rombos en ese turno o
+     * en alguno posterior.
+     */
     @Synchronized
     fun setMarks(turn: Int, marks: TurnMarks): Boolean {
         val state = _state.value
         val current = state.current ?: return false
         if (turn !in 1..current.turn) return false
-        publish(current.withMarks(turn, marks), state.history)
+        val candidate = current.replaceMarks(turn, marks)
+        if (candidate.firstRuleViolation() != null) return false
+        publish(candidate, state.history)
         return true
     }
 
@@ -115,12 +111,22 @@ class TrackerRepository private constructor(context: Context) {
     }
 
     private fun load(): AppState {
-        val current = runCatching {
+        val rawCurrent = runCatching {
             RunCodec.decode(prefs.getString(KEY_CURRENT, null))
         }.getOrNull()
-        val history = runCatching {
+        val rawHistory = runCatching {
             RunCodec.decodeList(prefs.getString(KEY_HISTORY, null))
         }.getOrDefault(emptyList())
+        // Migración de carreras guardadas con reglas antiguas (v1.0.0): se
+        // conservan solo x2 y activaciones válidas y se recalculan las esperas.
+        val current = rawCurrent?.normalizedToFragmentRules()
+        val history = rawHistory.map { it.normalizedToFragmentRules() }
+        if (current != rawCurrent || history != rawHistory) {
+            prefs.edit(commit = true) {
+                putString(KEY_CURRENT, current?.let(RunCodec::encode).orEmpty())
+                putString(KEY_HISTORY, RunCodec.encodeList(history))
+            }
+        }
         return AppState(current = current, history = history)
     }
 

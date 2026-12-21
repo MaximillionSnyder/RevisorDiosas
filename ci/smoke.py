@@ -252,6 +252,10 @@ def check_turn(expected: int) -> None:
            f"turno actual = {expected} (prefs: {current['turn'] if current else None})")
 
 
+def widget_summary(rombos: int, x2: int, diosas: int, listas: int) -> str:
+    return f"Rombos {rombos}/8 · x2 {x2} · Diosas {diosas} · Listas {listas}"
+
+
 def screen_density() -> float:
     out = adb("shell", "wm", "density")
     match = re.search(r"(\d+)", out)
@@ -332,72 +336,132 @@ def main() -> int:
             check_turn(expected)
         screenshot("03-carrera-turno-3.png")
 
-        # 3. Widget real (RemoteViews) en host de depuración.
+        # 3. Widget real (RemoteViews) en host de depuración: rombos, x2, tope y activación.
         adb("shell", "am", "start", "-W", "-n", f"{PKG}/.debug.WidgetPreviewActivity")
         wait_for("Turno 3 / 78", timeout=30)
-        wait_for("x2 0 · Diosas 0 · Listas 0")
+        wait_for(widget_summary(1, 0, 0, 0))
         screenshot("04-widget-turno-3.png")
 
         tap("x2 Carrera")
-        wait_for("x2 1 · Diosas 0 · Listas 0")
-        expect("3|C||0" in parse_current(read_prefs())["marks"], "x2 Carrera marcado en turno 3")
+        wait_for(widget_summary(2, 1, 0, 0))
+        expect("3|C||0" in parse_current(read_prefs())["marks"], "x2 Carrera marcado en turno 3 (2 rombos)")
         screenshot("05-widget-x2-carrera.png")
 
+        # Con 2 rombos la diosa no se puede activar: el toque no debe marcar nada.
         tap("Diosa roja")
-        wait_for("x2 1 · Diosas 1 · Listas 0")
-        expect("3|C|RO|0" in parse_current(read_prefs())["marks"], "Diosa roja activada en turno 3")
-        screenshot("06-widget-diosa-roja.png")
+        time.sleep(0.8)
+        marks = parse_current(read_prefs())["marks"]
+        expect("3|C||0" in marks and "3|C|RO|0" not in marks,
+               "Diosa bloqueada mientras la sabiduría no está llena")
+        wait_for(widget_summary(2, 1, 0, 0))
+        screenshot("06-widget-diosa-bloqueada.png")
 
         tap("Turno +1")
         wait_for("Turno 4 / 78")
-        tap("Lista sin usar")
-        wait_for("x2 1 · Diosas 1 · Listas 1")
-        check_turn(4)
-        expect("4|||1" in parse_current(read_prefs())["marks"], "Lista sin usar en turno 4")
-        screenshot("07-widget-lista.png")
+        wait_for(widget_summary(3, 1, 0, 0))
+        tap("x2 Entreno")
+        wait_for(widget_summary(4, 2, 0, 0))
+        expect("4|E||0" in parse_current(read_prefs())["marks"], "x2 Entreno marcado en turno 4")
 
         tap("Turno +1")
         wait_for("Turno 5 / 78")
+        wait_for(widget_summary(5, 2, 0, 0))
         tap("x2 Entreno")
-        wait_for("x2 2 · Diosas 1 · Listas 1")
-        tap("Diosa azul")
-        wait_for("x2 2 · Diosas 2 · Listas 1")
-        expect("5|E|AZ|0" in parse_current(read_prefs())["marks"], "x2 Entreno + Diosa azul en turno 5")
-        screenshot("08-widget-turno-5.png")
-
-        # Con una diosa activada, Lista sin usar no debe marcar nada.
-        tap("Lista sin usar")
-        time.sleep(1.0)
-        prefs = read_prefs()
-        expect("5|E|AZ|1" not in prefs.get("current_run", "") and "5|E|AZ|0" in prefs.get("current_run", ""),
-               "Lista sin usar bloqueada si ya hay diosa en el turno")
-        wait_for("x2 2 · Diosas 2 · Listas 1")
+        wait_for(widget_summary(6, 3, 0, 0))
+        expect("5|E||0" in parse_current(read_prefs())["marks"], "x2 Entreno marcado en turno 5")
 
         tap("Turno +1")
         wait_for("Turno 6 / 78")
-        tap("Lista sin usar")
-        wait_for("x2 2 · Diosas 2 · Listas 2")
+        wait_for(widget_summary(7, 3, 0, 0))
+        tap("x2 Carrera")
+        wait_for(widget_summary(8, 4, 0, 0))
+        expect("6|C||0" in parse_current(read_prefs())["marks"], "turno 6 llena la sabiduría (8 rombos)")
+        screenshot("07-widget-lleno.png")
+
+        # Sabiduría llena: otro x2 (o cambiar de origen) no debe poder anotarse.
+        tap("x2 Entreno")
+        time.sleep(0.8)
+        marks = parse_current(read_prefs())["marks"]
+        expect("6|C||0" in marks and "6|E||0" not in marks,
+               "x2 bloqueado con la sabiduría llena")
+        wait_for(widget_summary(8, 4, 0, 0))
+
+        # Activar en el mismo turno en que se llena: consume los 8 y deja 0.
+        tap("Diosa roja")
+        wait_for(widget_summary(0, 4, 1, 0))
+        expect("6|C|RO|0" in parse_current(read_prefs())["marks"], "Diosa roja activada al llenar la sabiduría")
+        screenshot("08-widget-activacion.png")
+
+        # Segunda sabiduría: se llena en el turno 10 y se deja esperar.
         tap("Turno +1")
         wait_for("Turno 7 / 78")
+        wait_for(widget_summary(1, 4, 1, 0))
+        tap("x2 Entreno")
+        wait_for(widget_summary(2, 5, 1, 0))
+        expect("7|E||0" in parse_current(read_prefs())["marks"], "x2 Entreno marcado en turno 7")
+
+        tap("Turno +1")
+        wait_for("Turno 8 / 78")
+        wait_for(widget_summary(3, 5, 1, 0))
+        tap("x2 Entreno")
+        wait_for(widget_summary(4, 6, 1, 0))
+        expect("8|E||0" in parse_current(read_prefs())["marks"], "x2 Entreno marcado en turno 8")
+
+        tap("Turno +1")
+        wait_for("Turno 9 / 78")
+        wait_for(widget_summary(5, 6, 1, 0))
+        tap("x2 Carrera")
+        wait_for(widget_summary(6, 7, 1, 0))
+        expect("9|C||0" in parse_current(read_prefs())["marks"], "x2 Carrera marcado en turno 9")
+
+        tap("Turno +1")
+        wait_for("Turno 10 / 78")
+        wait_for(widget_summary(7, 7, 1, 0))
+        tap("x2 Carrera")
+        wait_for(widget_summary(8, 8, 1, 0))
+        expect("10|C||0" in parse_current(read_prefs())["marks"], "turno 10 llena la segunda sabiduría")
+
+        tap("Turno +1")
+        wait_for("Turno 11 / 78")
+        wait_for(widget_summary(8, 8, 1, 1))
+        screenshot("09-widget-espera.png")
+
+        # «Lista sin usar» es automático: tocarlo no debe escribir nada.
+        before = read_prefs().get("current_run", "")
         tap("Lista sin usar")
-        wait_for("x2 2 · Diosas 2 · Listas 3")
-        check_turn(7)
-        screenshot("09-widget-turno-7.png")
+        time.sleep(0.9)
+        expect(read_prefs().get("current_run", "") == before, "Lista sin usar no se marca a mano")
+        wait_for(widget_summary(8, 8, 1, 1))
+
+        tap("Turno +1")
+        wait_for("Turno 12 / 78")
+        wait_for(widget_summary(8, 8, 1, 2))
+        tap("Diosa azul")
+        wait_for(widget_summary(0, 8, 2, 1))
+        expect("12||AZ|0" in parse_current(read_prefs())["marks"], "Diosa azul activada con la sabiduría llena")
+        screenshot("09b-widget-activacion-llena.png")
+
+        tap("Turno +1")
+        wait_for("Turno 13 / 78")
+        wait_for(widget_summary(1, 8, 2, 1))
+        check_turn(13)
 
         # 4. Persistencia: matar el proceso y reabrir la app.
         adb("shell", "am", "force-stop", PKG)
         adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
         wait_for("TURNO ACTUAL", timeout=45)
-        screenshot("10-carrera-turno-7.png")
-        wait_scrolling("Marca lo que pasó en el turno 7")
-        wait_scrolling("1 entreno · 1 carrera · 0 otro", contains=True)
-        wait_scrolling("3 turnos · racha actual 2", contains=True)
+        screenshot("10-carrera-turno-13.png")
+        wait_scrolling("Marca lo que pasó en el turno 13")
+        wait_scrolling("4 entreno · 4 carrera · 0 otro", contains=True)
+        wait_scrolling("1 azul · 1 roja · 0 amarilla", contains=True)
+        wait_scrolling("1 turno · racha actual 0", contains=True)
         screenshot("10b-resumen.png")
 
-        # 5. Diálogo de edición de un turno desde el mapa (hay que bajar hasta él).
-        tap_scrolling("Turno 3, doble x2 carrera", contains=True)
+        # 5. Diálogo de edición de un turno lleno desde el mapa.
+        tap_scrolling("Turno 6, doble x2 carrera", contains=True)
         wait_for("Guardar turno", timeout=25)
-        wait_for("Turno 3")
+        wait_for("Turno 6")
+        wait_for("Rombos: 6/8 → 0/8", contains=True)
         screenshot("11-dialogo-turno.png")
         tap("Cancelar")
         time.sleep(0.8)
@@ -423,33 +487,29 @@ def main() -> int:
         # 8. Historial con una carrera y detalle expandido.
         tap("Historial")
         wait_for("Carreras guardadas", timeout=25)
-        wait_scrolling("TURNO 7/78", timeout=25)
+        wait_scrolling("TURNO 13/78", timeout=25)
         screenshot("15-historial.png")
-        tap("TURNO 7/78")
+        tap("TURNO 13/78")
         wait_scrolling("MAPA DE LA CARRERA", timeout=25)
+        wait_scrolling("Listas sin usar: 1 turno · racha actual 0", contains=True)
         screenshot("16-historial-detalle.png")
 
         # 9. Guía.
         tap("Guía")
         wait_for("Todo lo que necesitas saber", timeout=25)
         screenshot("17-guia.png")
-        wait_scrolling("Los 78 turnos", timeout=25)
-        size = adb("shell", "wm", "size").strip()
-        match = re.search(r"(\d+)x(\d+)", size)
-        if match:
-            width, height = int(match.group(1)), int(match.group(2))
-            adb("shell", "input", "swipe", str(width // 2), str(int(height * 0.72)),
-                str(width // 2), str(int(height * 0.30)), "450")
-            time.sleep(1.0)
-            screenshot("18-guia-fragmentos.png")
+        wait_scrolling("La app suma 1 rombo por turno", contains=True, timeout=45)
+        screenshot("18-guia-fragmentos.png")
+        wait_scrolling("No hay que marcar nada", contains=True, timeout=45)
+        screenshot("19-guia-espera.png")
 
         # 10. Doble toque de Iniciar en el widget: archiva y empieza de nuevo.
         adb("shell", "am", "start", "-W", "-n", f"{PKG}/.debug.WidgetPreviewActivity")
         wait_for("Turno 1 / 78", timeout=25)
+        wait_for(widget_summary(0, 0, 0, 0))
         tap("Turno +1")
         wait_for("Turno 2 / 78")
-        tap("x2 Entreno")
-        wait_for("x2 1 · Diosas 0 · Listas 0")
+        wait_for(widget_summary(0, 0, 0, 0))
         expect(len(history_runs(read_prefs())) == 1, "historial con 1 carrera antes del doble toque")
         iniciar = find_node("Iniciar")
         center = node_center(iniciar)
@@ -458,11 +518,11 @@ def main() -> int:
         time.sleep(0.35)
         adb("shell", "input", "tap", str(center[0]), str(center[1]))
         wait_for("Turno 1 / 78", timeout=20)
-        wait_for("x2 0 · Diosas 0 · Listas 0")
+        wait_for(widget_summary(0, 0, 0, 0))
         prefs = read_prefs()
         expect(parse_current(prefs)["turn"] == 1, "doble toque reinicia en turno 1")
         expect(len(history_runs(prefs)) == 2, "el doble toque archivó la carrera anterior")
-        screenshot("19-widget-reinicio.png")
+        screenshot("20-widget-reinicio.png")
 
         # 11. Widget flotante real (overlay) sobre la app y sobre el inicio.
         adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")
@@ -489,7 +549,7 @@ def main() -> int:
         expect(frame is not None, "ventana flotante creada")
         assert frame is not None
         expect(frame[2] <= int(340 * density), f"el panel flotante no ocupa toda la pantalla (ancho {frame[2]} px)")
-        screenshot("20-flotante-sobre-app.png")
+        screenshot("21-flotante-sobre-app.png")
 
         # Debe seguir visible sobre otra app (el inicio).
         adb("shell", "input", "keyevent", "KEYCODE_HOME")
@@ -497,20 +557,23 @@ def main() -> int:
         frame = overlay_frame()
         expect(frame is not None, "la ventana flotante sigue visible sobre el inicio")
         assert frame is not None
-        screenshot("21-flotante-sobre-inicio.png")
+        screenshot("22-flotante-sobre-inicio.png")
 
         xs, row1, row2 = floating_button_centers(frame, density)
-        # Turno +1 (fila 1, col 2) -> turno 2; x2 Carrera (col 4); Diosa roja (fila 2, col 2).
+        # Turno +1 x2 (turno 1 -> 3), x2 Carrera (2 rombos) y Diosa roja bloqueada.
+        adb("shell", "input", "tap", str(xs[1]), str(row1))
+        time.sleep(0.7)
         adb("shell", "input", "tap", str(xs[1]), str(row1))
         time.sleep(0.7)
         adb("shell", "input", "tap", str(xs[3]), str(row1))
         time.sleep(0.7)
         adb("shell", "input", "tap", str(xs[1]), str(row2))
-        time.sleep(1.0)
+        time.sleep(3.0)
         current = parse_current(read_prefs())
-        expect(current is not None and current["turn"] == 2, "turno 2 desde el widget flotante")
-        expect("2|C|RO|0" in current["marks"], "x2 Carrera y Diosa roja marcados desde el widget flotante")
-        screenshot("22-flotante-acciones.png")
+        expect(current is not None and current["turn"] == 3, "turno 3 desde el widget flotante")
+        expect("3|C||0" in current["marks"], "x2 Carrera marcado desde el widget flotante")
+        expect("3|C|RO|0" not in current["marks"], "Diosa bloqueada sin 8 rombos desde el widget flotante")
+        screenshot("23-flotante-acciones.png")
 
         # Arrastrar desde la cabecera.
         header_y = int(frame[1] + dp(7, density) + (frame[3] - dp(115, density)) / 2.0)
@@ -522,7 +585,7 @@ def main() -> int:
         expect(moved is not None, "panel flotante tras arrastrar")
         assert moved is not None
         expect((moved[0], moved[1]) != (frame[0], frame[1]), "el panel flotante se movió al arrastrarlo")
-        screenshot("23-flotante-arrastrado.png")
+        screenshot("24-flotante-arrastrado.png")
 
         # Colapsar en burbuja.
         collapse, close = floating_header_controls(moved, density)
@@ -533,7 +596,7 @@ def main() -> int:
         assert bubble is not None
         expect(abs(bubble[2] - dp(58, density)) <= 4 and abs(bubble[3] - dp(58, density)) <= 4,
                f"burbuja de 58 dp ({bubble[2]}x{bubble[3]} px, densidad {density})")
-        screenshot("24-flotante-burbuja.png")
+        screenshot("25-flotante-burbuja.png")
 
         # Tocar la burbuja vuelve a abrir el panel.
         adb("shell", "input", "tap", str(bubble[0] + bubble[2] // 2), str(bubble[1] + bubble[3] // 2))
@@ -551,9 +614,9 @@ def main() -> int:
         services = adb("shell", "dumpsys", "activity", "services", PKG)
         expect("FloatingWidgetService" not in services or "isForeground=true" not in services,
                "el servicio flotante se detiene al cerrar")
-        screenshot("25-flotante-cerrado.png")
+        screenshot("26-flotante-cerrado.png")
 
-        log("SMOKE OK: app + widget + flotante + persistencia + mapa + historial + guía")
+        log("SMOKE OK: app + widget + flotante + rombos + espera automática + historial + guía")
         return 0
     except Exception as exc:  # noqa: BLE001
         log(f"FALLO: {exc}")

@@ -7,31 +7,32 @@ package com.revisordiosas.app.model
  * ```
  * #run|id|startedAt|turn
  * 12|E|RO|0
- * 14|||1
+ * 14|C||0
  * ```
  *
- * Cada línea de evento es `turno|códigoDoble|códigoDiosa|listaSinUsar`.
- * Varias carreras se concatenan; cada cabecera `#run|` empieza una nueva.
- * Es tolerante a datos corruptos: descarta lo que no puede interpretar.
+ * Cada línea de evento es `turno|códigoDoble|códigoDiosa|0`. El cuarto campo
+ * se conserva por compatibilidad con la v1.0.0 (allí era la marca manual de
+ * «lista sin usar»); ahora se ignora y las esperas se calculan solas. Varias
+ * carreras se concatenan; cada cabecera `#run|` empieza una nueva. Es tolerante
+ * a datos corruptos y normaliza las marcas con las reglas de rombos actuales.
  */
 object RunCodec {
     private const val HEADER = "#run"
     private const val HEADER_PREFIX = "$HEADER|"
 
     fun encode(run: RunState): String {
+        val safe = run.normalizedToFragmentRules()
         val sb = StringBuilder()
         sb.append(HEADER).append('|')
-            .append(run.id).append('|')
-            .append(run.startedAt).append('|')
-            .append(run.turn)
-        run.marks.toSortedMap().forEach { (turn, marks) ->
-            if (turn in 1..run.turn && !marks.isEmpty) {
-                val clean = marks.normalized()
+            .append(safe.id).append('|')
+            .append(safe.startedAt).append('|')
+            .append(safe.turn)
+        safe.marks.toSortedMap().forEach { (turn, marks) ->
+            if (turn in 1..safe.turn && !marks.isEmpty) {
                 sb.append('\n')
                     .append(turn).append('|')
-                    .append(clean.doubleSource?.code.orEmpty()).append('|')
-                    .append(clean.goddess?.code.orEmpty()).append('|')
-                    .append(if (clean.readyUnused) "1" else "0")
+                    .append(marks.doubleSource?.code.orEmpty()).append('|')
+                    .append(marks.goddess?.code.orEmpty()).append("|0")
             }
         }
         return sb.toString()
@@ -84,19 +85,14 @@ object RunCodec {
         var result = base
         eventLines.forEach { line ->
             val fields = line.split('|')
-            if (fields.size != 4) return@forEach
+            if (fields.size != 3 && fields.size != 4) return@forEach
             val eventTurn = fields[0].toIntOrNull() ?: return@forEach
             if (eventTurn !in 1..turn) return@forEach
             val double = DoubleSource.fromCode(fields[1].ifEmpty { null })
             val goddess = Goddess.fromCode(fields[2].ifEmpty { null })
-            val ready = fields[3] == "1"
-            val marks = TurnMarks(
-                doubleSource = double,
-                goddess = goddess,
-                readyUnused = ready,
-            ).normalized()
-            if (!marks.isEmpty) result = result.withMarks(eventTurn, marks)
+            val marks = TurnMarks(doubleSource = double, goddess = goddess)
+            if (!marks.isEmpty) result = result.replaceMarks(eventTurn, marks)
         }
-        return result
+        return result.normalizedToFragmentRules()
     }
 }

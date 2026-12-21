@@ -20,8 +20,8 @@ android {
         applicationId = "com.revisordiosas.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     // La firma de release vive en GitHub Secrets y se inyecta por entorno.

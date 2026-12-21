@@ -2,6 +2,8 @@ package com.revisordiosas.app.data
 
 import com.revisordiosas.app.model.DoubleSource
 import com.revisordiosas.app.model.Goddess
+import com.revisordiosas.app.model.Grandmasters
+import com.revisordiosas.app.model.currentFragments
 
 /**
  * Acciones de registro compartidas por la app y el widget. Devuelven el texto
@@ -23,34 +25,67 @@ object TrackerActions {
 
     fun toggleDouble(repo: TrackerRepository, source: DoubleSource): String {
         val current = repo.state.value.current ?: return "Primero pulsa Iniciar"
+        val info = current.currentFragments()
         val before = current.currentMarks.doubleSource
-        if (!repo.toggleDouble(source)) return "Primero pulsa Iniciar"
-        val after = repo.state.value.current?.currentMarks?.doubleSource
-        val turn = repo.state.value.current?.turn ?: current.turn
+        val wanted = if (before == source) null else source
+        if (wanted != null && !info.canDouble) {
+            return when {
+                current.turn < Grandmasters.FRAGMENTS_START_TURN -> "Los rombos empiezan en el turno 3"
+                info.fullAtStart && info.activation -> "Activada: este turno no suma rombos"
+                info.fullAtStart -> "Rombos llenos: activa o espera"
+                else -> "Con 7 rombos ya no salen dobles"
+            }
+        }
+        val hadGoddess = current.currentMarks.goddess
+        repo.toggleDouble(source)
+        val afterState = repo.state.value.current ?: current
+        val afterMarks = afterState.currentMarks
+        val afterInfo = afterState.currentFragments()
         return when {
-            after == null -> "${source.fullLabel} deshecho"
-            before == source -> "${source.fullLabel} deshecho"
-            else -> "${after.fullLabel} · turno $turn"
+            afterMarks.doubleSource == null && before == source && hadGoddess != null && afterMarks.goddess == null ->
+                "x2 deshecho · activación quitada"
+            afterMarks.doubleSource == null && before == source -> "${source.fullLabel} deshecho"
+            else -> {
+                val label = afterMarks.doubleSource?.fullLabel ?: source.fullLabel
+                "$label · rombos ${afterInfo.after}/8"
+            }
         }
     }
 
     fun toggleGoddess(repo: TrackerRepository, goddess: Goddess): String {
         val current = repo.state.value.current ?: return "Primero pulsa Iniciar"
+        val info = current.currentFragments()
         val before = current.currentMarks.goddess
-        if (!repo.toggleGoddess(goddess)) return "Primero pulsa Iniciar"
-        val after = repo.state.value.current?.currentMarks?.goddess
-        val turn = repo.state.value.current?.turn ?: current.turn
+        val deselect = before == goddess
+        if (!deselect && !info.canActivate) {
+            return when {
+                current.turn < Grandmasters.FRAGMENTS_START_TURN -> "Los rombos empiezan en el turno 3"
+                info.before == 6 && info.canDouble -> "Marca x2: con 6 rombos se llena"
+                else -> "Aún no hay 8 rombos (${info.after}/8)"
+            }
+        }
+        repo.toggleGoddess(goddess)
+        val afterState = repo.state.value.current ?: current
+        val after = afterState.currentMarks.goddess
         return when {
             after == null -> "${goddess.fullLabel} deshecha"
             before == goddess -> "${goddess.fullLabel} deshecha"
-            else -> "${after.fullLabel} activada · turno $turn"
+            else -> "${after.fullLabel} activada · rombos ${afterState.currentFragments().after}/8"
         }
     }
 
-    fun toggleReady(repo: TrackerRepository): String = when (repo.toggleReady()) {
-        ReadyResult.NO_RUN -> "Primero pulsa Iniciar"
-        ReadyResult.BLOCKED_BY_GODDESS -> "Ya activaste una diosa en este turno"
-        ReadyResult.MARKED -> "Lista sin usar · turno ${repo.state.value.current?.turn ?: "?"}"
-        ReadyResult.UNMARKED -> "Lista sin usar deshecha"
+    /**
+     * «Lista sin usar» es automático: este texto solo informa del estado al
+     * pulsar el cuadrado; no modifica la carrera.
+     */
+    fun readyInfo(repo: TrackerRepository): String {
+        val current = repo.state.value.current ?: return "Primero pulsa Iniciar"
+        val info = current.currentFragments()
+        return when {
+            info.activation -> "Sabiduría activada en este turno"
+            info.waiting -> "Automático: se cuenta sola"
+            info.after >= Grandmasters.FRAGMENTS_PER_WISDOM -> "Se llena al final de este turno"
+            else -> "Aún no hay 8 rombos (${info.after}/8)"
+        }
     }
 }

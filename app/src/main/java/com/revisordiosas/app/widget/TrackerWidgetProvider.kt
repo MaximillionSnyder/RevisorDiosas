@@ -42,7 +42,7 @@ class TrackerWidgetProvider : AppWidgetProvider() {
             ACTION_GODDESS_BLUE -> TrackerActions.toggleGoddess(repo, Goddess.BLUE)
             ACTION_GODDESS_RED -> TrackerActions.toggleGoddess(repo, Goddess.RED)
             ACTION_GODDESS_YELLOW -> TrackerActions.toggleGoddess(repo, Goddess.YELLOW)
-            ACTION_READY -> TrackerActions.toggleReady(repo)
+            ACTION_READY -> TrackerActions.readyInfo(repo)
             else -> return
         }
         WidgetUpdater.updateAll(appContext, repo.state.value, feedback)

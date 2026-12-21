@@ -335,7 +335,8 @@ private fun HistoryDetails(stats: RunStats) {
         )
         DetailLine(
             accent = DiosaPalette.Teal,
-            text = "Listas sin usar: ${stats.readyUnusedTurns} turnos · racha actual ${stats.currentWaitStreak} · " +
+            text = "Listas sin usar: ${stats.readyUnusedTurns} ${if (stats.readyUnusedTurns == 1) "turno" else "turnos"} · " +
+                "racha actual ${stats.currentWaitStreak} · " +
                 "máx ${stats.longestWait} · ${stats.waitEpisodes} ${if (stats.waitEpisodes == 1) "espera" else "esperas"}",
         )
         DetailLine(

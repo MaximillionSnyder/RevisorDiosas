@@ -34,7 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.revisordiosas.app.model.Grandmasters
 import com.revisordiosas.app.model.RunState
-import com.revisordiosas.app.model.TurnMarks
+import com.revisordiosas.app.model.TurnFragments
+import com.revisordiosas.app.model.fragmentTimeline
 import com.revisordiosas.app.ui.theme.DiosaPalette
 import com.revisordiosas.app.ui.theme.goddessColor
 
@@ -50,15 +51,16 @@ fun RunTimeline(
     editable: Boolean = false,
     onTurnClick: ((Int) -> Unit)? = null,
 ) {
+    val fragments = run.fragmentTimeline()
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         TimelineLegend()
-        YearGrid("JUNIOR", 1, 24, run, editable, onTurnClick)
-        YearGrid("CLÁSICO", 25, 48, run, editable, onTurnClick)
-        YearGrid("SENIOR", 49, 72, run, editable, onTurnClick)
-        YearGrid("FINAL", 73, 78, run, editable, onTurnClick)
+        YearGrid("JUNIOR", 1, 24, run, fragments, editable, onTurnClick)
+        YearGrid("CLÁSICO", 25, 48, run, fragments, editable, onTurnClick)
+        YearGrid("SENIOR", 49, 72, run, fragments, editable, onTurnClick)
+        YearGrid("FINAL", 73, 78, run, fragments, editable, onTurnClick)
     }
 }
 
@@ -90,7 +92,7 @@ private fun TimelineLegend() {
                 color = DiosaPalette.TextMuted,
             )
         }
-        LegendSwatch(DiosaPalette.Teal, "Lista sin usar")
+        LegendSwatch(DiosaPalette.Teal, "Lista sin usar (auto)")
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -136,6 +138,7 @@ private fun YearGrid(
     start: Int,
     end: Int,
     run: RunState,
+    fragments: List<TurnFragments>,
     editable: Boolean,
     onTurnClick: ((Int) -> Unit)?,
 ) {
@@ -165,6 +168,7 @@ private fun YearGrid(
                         TurnCell(
                             turn = turn,
                             run = run,
+                            fragments = fragments,
                             editable = editable,
                             onTurnClick = onTurnClick,
                             modifier = Modifier.weight(1f),
@@ -182,20 +186,26 @@ private fun YearGrid(
 private fun TurnCell(
     turn: Int,
     run: RunState,
+    fragments: List<TurnFragments>,
     editable: Boolean,
     onTurnClick: ((Int) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val marks = run.marksAt(turn)
+    val rawMarks = run.marksAt(turn)
+    val info = fragments.getOrNull(turn - 1)
+    val double = rawMarks.doubleSource?.takeIf { info?.double == true }
+    val goddess = rawMarks.goddess?.takeIf { info?.activation == true }
+    val waiting = info?.waiting == true
+    val hasEvents = double != null || goddess != null || waiting
     val isFuture = turn > run.turn
     val isCurrent = turn == run.turn
     val canEdit = editable && !isFuture && onTurnClick != null
     val shape = RoundedCornerShape(7.dp)
 
     val eventColor = when {
-        marks.goddess != null -> goddessColor(marks.goddess)
-        marks.doubleSource != null -> DiosaPalette.Gold
-        marks.readyUnused -> DiosaPalette.Teal
+        goddess != null -> goddessColor(goddess)
+        double != null -> DiosaPalette.Gold
+        waiting -> DiosaPalette.Teal
         else -> null
     }
     val background = when {
@@ -212,10 +222,10 @@ private fun TurnCell(
     val numberColor = when {
         isCurrent -> DiosaPalette.GoldSoft
         isFuture -> DiosaPalette.TextDisabled.copy(alpha = 0.55f)
-        marks.isEmpty -> DiosaPalette.TextSecondary
+        !hasEvents -> DiosaPalette.TextSecondary
         else -> DiosaPalette.TextPrimary
     }
-    val description = turnDescription(turn, marks, isCurrent, isFuture)
+    val description = turnDescription(turn, double, goddess, waiting, isCurrent, isFuture)
 
     Box(
         modifier = modifier
@@ -245,12 +255,14 @@ private fun TurnCell(
                 letterSpacing = 0.sp,
             ),
             color = numberColor,
-            fontWeight = if (marks.isEmpty && !isCurrent) FontWeight.Medium else FontWeight.Bold,
+            fontWeight = if (!hasEvents && !isCurrent) FontWeight.Medium else FontWeight.Bold,
             maxLines = 1,
         )
-        if (!marks.isEmpty) {
+        if (hasEvents) {
             EventStrip(
-                marks = marks,
+                doubleSource = double,
+                goddess = goddess,
+                waiting = waiting,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -262,12 +274,17 @@ private fun TurnCell(
 }
 
 @Composable
-private fun EventStrip(marks: TurnMarks, modifier: Modifier = Modifier) {
+private fun EventStrip(
+    doubleSource: com.revisordiosas.app.model.DoubleSource?,
+    goddess: com.revisordiosas.app.model.Goddess?,
+    waiting: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        marks.doubleSource?.let {
+        doubleSource?.let {
             Box(
                 Modifier
                     .weight(1f)
@@ -276,16 +293,16 @@ private fun EventStrip(marks: TurnMarks, modifier: Modifier = Modifier) {
                     .background(DiosaPalette.Gold),
             )
         }
-        marks.goddess?.let { goddess ->
+        goddess?.let { g ->
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(2.dp))
-                    .background(goddessColor(goddess)),
+                    .background(goddessColor(g)),
             )
         }
-        if (marks.readyUnused) {
+        if (waiting) {
             Box(
                 Modifier
                     .weight(1f)
@@ -299,7 +316,9 @@ private fun EventStrip(marks: TurnMarks, modifier: Modifier = Modifier) {
 
 private fun turnDescription(
     turn: Int,
-    marks: TurnMarks,
+    doubleSource: com.revisordiosas.app.model.DoubleSource?,
+    goddess: com.revisordiosas.app.model.Goddess?,
+    waiting: Boolean,
     isCurrent: Boolean,
     isFuture: Boolean,
 ): String {
@@ -308,9 +327,9 @@ private fun turnDescription(
     if (isCurrent) parts.add("turno actual")
     if (isFuture) parts.add("turno futuro")
     Grandmasters.todayTitle(turn)?.let { parts.add(it) }
-    marks.doubleSource?.let { parts.add("doble x2 ${it.label.lowercase()}") }
-    marks.goddess?.let { parts.add("${it.fullLabel.lowercase()} activada") }
-    if (marks.readyUnused) parts.add("lista sin usar")
-    if (!isFuture && marks.isEmpty) parts.add("sin eventos")
+    doubleSource?.let { parts.add("doble x2 ${it.label.lowercase()}") }
+    goddess?.let { parts.add("${it.fullLabel.lowercase()} activada") }
+    if (waiting) parts.add("lista sin usar automática")
+    if (!isFuture && doubleSource == null && goddess == null && !waiting) parts.add("sin eventos")
     return parts.joinToString(", ")
 }

@@ -3,6 +3,7 @@ package com.revisordiosas.app.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +28,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,6 +39,8 @@ import com.revisordiosas.app.model.Goddess
 import com.revisordiosas.app.model.Grandmasters
 import com.revisordiosas.app.model.RunState
 import com.revisordiosas.app.model.RunStats
+import com.revisordiosas.app.model.TurnFragments
+import com.revisordiosas.app.model.currentFragments
 import com.revisordiosas.app.model.stats
 import com.revisordiosas.app.ui.components.AppFooter
 import com.revisordiosas.app.ui.components.BulletRow
@@ -163,7 +168,7 @@ private fun EmptyRunState(
         )
         Spacer(Modifier.height(8.dp))
         BulletRow(
-            text = "Lista sin usar: cada turno en que la sabiduría estaba lista y decidiste no activarla.",
+            text = "Lista sin usar: se cuenta solo cuando la sabiduría está llena y no la activas.",
             accent = DiosaPalette.Teal,
         )
     }
@@ -356,14 +361,15 @@ private fun RunHero(run: RunState) {
                 color = DiosaPalette.TextSecondary,
             )
             Spacer(Modifier.height(14.dp))
-            if (marks.isEmpty) {
+            val fragmentInfo = run.currentFragments()
+            if (marks.isEmpty && !fragmentInfo.waiting) {
                 Text(
                     text = "Aún no marcaste nada en este turno.",
                     style = MaterialTheme.typography.bodySmall,
                     color = DiosaPalette.TextMuted,
                 )
             } else {
-                MarkChips(marks)
+                MarkChips(marks, waiting = fragmentInfo.waiting)
             }
         }
     }
@@ -415,6 +421,7 @@ private fun QuickActionsPanel(
     onReady: () -> Unit,
 ) {
     val marks = run.currentMarks
+    val info = run.currentFragments()
     GlassCard(padding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -432,6 +439,9 @@ private fun QuickActionsPanel(
             }
             TagPill("Turno ${run.turn}", DiosaPalette.Violet, leadingDiamond = true)
         }
+
+        Spacer(Modifier.height(12.dp))
+        FragmentMeter(info)
 
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -458,13 +468,21 @@ private fun QuickActionsPanel(
         }
 
         Spacer(Modifier.height(16.dp))
-        GroupLabel(title = "DOBLE x2", accent = DiosaPalette.Gold, hint = "un origen por turno")
+        val doubleHint = when {
+            run.turn < Grandmasters.FRAGMENTS_START_TURN -> "empiezan en el turno 3"
+            info.canDouble -> "un origen por turno"
+            info.fullAtStart && info.activation -> "sin rombos este turno"
+            info.fullAtStart -> "sabiduría llena"
+            else -> "con 7 ya no salen dobles"
+        }
+        GroupLabel(title = "DOBLE x2", accent = DiosaPalette.Gold, hint = doubleHint)
         Spacer(Modifier.height(7.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TogglePill(
                 label = "Entreno",
                 selected = marks.doubleSource == DoubleSource.TRAINING,
                 accent = DiosaPalette.Gold,
+                blocked = !info.canDouble,
                 onClick = { onDouble(DoubleSource.TRAINING) },
                 modifier = Modifier.weight(1f),
             )
@@ -472,6 +490,7 @@ private fun QuickActionsPanel(
                 label = "Carrera",
                 selected = marks.doubleSource == DoubleSource.RACE,
                 accent = DiosaPalette.Gold,
+                blocked = !info.canDouble,
                 onClick = { onDouble(DoubleSource.RACE) },
                 modifier = Modifier.weight(1f),
             )
@@ -479,13 +498,20 @@ private fun QuickActionsPanel(
                 label = "Otro",
                 selected = marks.doubleSource == DoubleSource.OTHER,
                 accent = DiosaPalette.Gold,
+                blocked = !info.canDouble,
                 onClick = { onDouble(DoubleSource.OTHER) },
                 modifier = Modifier.weight(1f),
             )
         }
 
         Spacer(Modifier.height(14.dp))
-        GroupLabel(title = "DIOSA ACTIVADA", accent = DiosaPalette.Violet, hint = "elige el color")
+        val goddessHint = when {
+            info.activation -> "activada · usa su efecto"
+            info.canActivate -> "sabiduría lista: elige color"
+            info.before == 6 && info.canDouble -> "marca x2 para llenar la sabiduría"
+            else -> "se activa con 8 rombos"
+        }
+        GroupLabel(title = "DIOSA ACTIVADA", accent = DiosaPalette.Violet, hint = goddessHint)
         Spacer(Modifier.height(7.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Goddess.entries.forEach { goddess ->
@@ -493,6 +519,7 @@ private fun QuickActionsPanel(
                     label = goddess.label,
                     selected = marks.goddess == goddess,
                     accent = goddessColor(goddess),
+                    blocked = !info.canActivate,
                     onClick = { onGoddess(goddess) },
                     modifier = Modifier.weight(1f),
                 )
@@ -500,25 +527,134 @@ private fun QuickActionsPanel(
         }
 
         Spacer(Modifier.height(14.dp))
-        GroupLabel(title = "LISTA SIN USAR", accent = DiosaPalette.Teal)
+        GroupLabel(title = "LISTA SIN USAR", accent = DiosaPalette.Teal, hint = "automático")
         Spacer(Modifier.height(7.dp))
-        TogglePill(
-            label = "La sabiduría estaba lista y no la activé",
-            selected = marks.readyUnused,
-            accent = DiosaPalette.Teal,
-            enabled = marks.goddess == null,
+        AutoWaitRow(
+            active = info.waiting,
             onClick = onReady,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(7.dp))
         Text(
             text = when {
-                marks.goddess != null -> "Ya activaste una diosa en este turno: la lista sin usar no aplica. Si esperaste en turnos anteriores, márcalos en el mapa."
-                marks.readyUnused -> "Marcado en el turno ${run.turn}. Al activar una diosa, la marca de lista de ese turno se limpia automáticamente."
-                else -> "Márcalo en cada turno en que la sabiduría estaba lista y decidiste no activarla. Así ves cuántos turnos de espera acumulas."
+                info.waiting -> "Cuenta sola: la sabiduría está llena y no la activaste. Si la activas en este turno, deja de contar como espera."
+                info.activation -> "Este turno activaste la sabiduría; no cuenta como espera."
+                info.after >= Grandmasters.FRAGMENTS_PER_WISDOM -> "Se llena al final de este turno; si no la activas, los próximos turnos contarán como espera."
+                else -> "Se marca solo cuando hay 8 rombos y no activas ninguna diosa."
             },
             style = MaterialTheme.typography.bodySmall,
-            color = DiosaPalette.TextMuted,
+            color = if (info.waiting) DiosaPalette.Teal else DiosaPalette.TextMuted,
+        )
+    }
+}
+
+/**
+ * Medidor de los 8 rombos de la sabiduría. Muestra cuántos llevas, avisa
+ * cuándo se llena y explica por qué x2/diosas están bloqueados.
+ */
+@Composable
+private fun FragmentMeter(info: TurnFragments) {
+    val count = info.after
+    val full = count >= Grandmasters.FRAGMENTS_PER_WISDOM
+    val accent = if (info.waiting) DiosaPalette.Teal else DiosaPalette.Gold
+    val shape = RoundedCornerShape(16.dp)
+    val hint = when {
+        info.turn < Grandmasters.FRAGMENTS_START_TURN ->
+            "Los rombos empiezan en el turno 3: cada acción da 1 y un x2 da 2."
+        info.activation ->
+            "Sabiduría activada: este turno no suma rombos y la barra vuelve a 0 para el siguiente."
+        info.waiting ->
+            "Sabiduría llena y sin activar: este turno cuenta como lista sin usar."
+        info.after >= Grandmasters.FRAGMENTS_PER_WISDOM ->
+            "Con este turno se llena la sabiduría (8/8). Puedes activarla ahora o dejarla lista."
+        info.before >= Grandmasters.FRAGMENTS_PER_WISDOM - 1 ->
+            "Con 7 rombos ya no salen dobles; este turno suma 1."
+        info.before == 6 ->
+            "Estás a 2 rombos: con un x2 en este turno llenas la sabiduría."
+        else ->
+            "Cada turno suma 1 rombo; un x2 suma 2. Con 8 se llena la sabiduría."
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(DiosaPalette.SurfaceInset)
+            .border(1.dp, accent.copy(alpha = 0.35f), shape)
+            .padding(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "ROMBOS",
+                style = MaterialTheme.typography.labelSmall,
+                color = accent,
+            )
+            Spacer(Modifier.weight(1f))
+            if (info.waiting) {
+                TagPill("LISTA SIN USAR", DiosaPalette.Teal, leadingDiamond = true)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text = "$count / ${Grandmasters.FRAGMENTS_PER_WISDOM}",
+                style = MaterialTheme.typography.titleMedium,
+                color = if (full) accent else DiosaPalette.TextPrimary,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(Grandmasters.FRAGMENTS_PER_WISDOM) { index ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(if (index < count) accent else DiosaPalette.SurfaceHigh),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (info.waiting) DiosaPalette.Teal else DiosaPalette.TextMuted,
+        )
+    }
+}
+
+/** Fila de estado de «Lista sin usar»: informativa, no se marca a mano. */
+@Composable
+private fun AutoWaitRow(
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (active) DiosaPalette.Teal else DiosaPalette.SurfaceInset)
+            .border(1.dp, if (active) DiosaPalette.Teal else DiosaPalette.OutlineSoft, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        DiamondBadge(if (active) DiosaPalette.Ink else DiosaPalette.Teal, 5.dp)
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = "La sabiduría estaba lista y no la activé",
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 15.sp),
+            color = if (active) DiosaPalette.Ink else DiosaPalette.TextSecondary,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = "AUTO",
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            color = if (active) DiosaPalette.Ink.copy(alpha = 0.7f) else DiosaPalette.TextMuted,
+            fontWeight = FontWeight.Bold,
         )
     }
 }
@@ -626,7 +762,8 @@ private fun StatsDetailRows(stats: RunStats) {
         StatsDetailRow(
             accent = DiosaPalette.Teal,
             label = "LISTAS SIN USAR",
-            value = "${stats.readyUnusedTurns} turnos · racha actual ${stats.currentWaitStreak} · " +
+            value = "${stats.readyUnusedTurns} ${if (stats.readyUnusedTurns == 1) "turno" else "turnos"} · " +
+                "racha actual ${stats.currentWaitStreak} · " +
                 "máx ${stats.longestWait} · ${stats.waitEpisodes} ${if (stats.waitEpisodes == 1) "espera" else "esperas"}",
         )
     }
@@ -668,7 +805,7 @@ private fun TimelineSection(
     )
     Spacer(Modifier.height(4.dp))
     Text(
-        text = "Cada cuadrado es un turno. Las tiras de color indican x2, diosa y lista sin usar; el borde dorado marca el turno actual.",
+        text = "Cada cuadrado es un turno. Las tiras de color indican x2, diosa y lista sin usar (automática); el borde dorado marca el turno actual.",
         style = MaterialTheme.typography.bodySmall,
         color = DiosaPalette.TextMuted,
     )

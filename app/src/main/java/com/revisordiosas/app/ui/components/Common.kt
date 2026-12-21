@@ -214,7 +214,11 @@ fun GroupLabel(
     }
 }
 
-/** Botón con forma de píldora que se usa para marcar/desmarcar dobles, diosas y "lista sin usar". */
+/**
+ * Botón con forma de píldora para marcar/desmarcar dobles y diosas.
+ * [blocked] lo pinta apagado cuando las reglas de rombos no permiten esa
+ * opción, pero sigue siendo pulsable para explicar el motivo con un aviso.
+ */
 @Composable
 fun TogglePill(
     label: String,
@@ -223,22 +227,23 @@ fun TogglePill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    blocked: Boolean = false,
     leadingDiamond: Boolean = true,
 ) {
     val shape = RoundedCornerShape(14.dp)
     val background = when {
         selected -> accent
-        enabled -> DiosaPalette.SurfaceHigh
+        enabled && !blocked -> DiosaPalette.SurfaceHigh
         else -> DiosaPalette.SurfaceInset
     }
     val contentColor = when {
         selected -> DiosaPalette.Ink
-        enabled -> DiosaPalette.TextPrimary
+        enabled && !blocked -> DiosaPalette.TextPrimary
         else -> DiosaPalette.TextDisabled
     }
     val borderColor = when {
         selected -> accent
-        enabled -> DiosaPalette.OutlineSoft
+        enabled && !blocked -> DiosaPalette.OutlineSoft
         else -> DiosaPalette.SurfaceInset
     }
     Row(
@@ -418,8 +423,9 @@ fun TextLink(
 fun MarkChips(
     marks: TurnMarks,
     modifier: Modifier = Modifier,
+    waiting: Boolean = false,
 ) {
-    if (marks.isEmpty) return
+    if (marks.isEmpty && !waiting) return
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -431,8 +437,8 @@ fun MarkChips(
         marks.goddess?.let { goddess ->
             TagPill(goddess.fullLabel, goddessColor(goddess), leadingDiamond = true)
         }
-        if (marks.readyUnused) {
-            TagPill("Lista sin usar", DiosaPalette.Teal, leadingDiamond = true)
+        if (waiting) {
+            TagPill("Lista sin usar (auto)", DiosaPalette.Teal, leadingDiamond = true)
         }
     }
 }

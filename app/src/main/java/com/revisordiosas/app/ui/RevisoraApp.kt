@@ -202,7 +202,7 @@ fun RevisoraApp() {
                         onGoddess = { goddess ->
                             toast(TrackerActions.toggleGoddess(repo, goddess))
                         },
-                        onReady = { toast(TrackerActions.toggleReady(repo)) },
+                        onReady = { toast(TrackerActions.readyInfo(repo)) },
                         onEditTurn = { turn -> detailTurn = turn },
                         onOpenGuide = { tab = 2 },
                     )
