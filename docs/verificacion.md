@@ -10,12 +10,14 @@ Registro de lo comprobado, con qué herramienta y con qué resultado. La verific
 | Lint bloqueante (`lintDebug`) | GitHub Actions | ✅ |
 | Compilación debug + firma | GitHub Actions | ✅ |
 | Smoke en emulador Android 14: app, widget de inicio, **reglas de rombos**, espera automática, widget flotante, persistencia, mapa, historial y guía | GitHub Actions | ✅ |
-| Compilación release + firma persistente | GitHub Actions (tag `v1.1.0`) | PENDIENTE |
-| Publicación de APK release en GitHub Releases | GitHub Actions + GitHub Releases | PENDIENTE |
+| Compilación release + firma persistente | GitHub Actions (tag `v1.1.0`) | ✅ |
+| Publicación de APK release en GitHub Releases | GitHub Actions + GitHub Releases | ✅ [v1.1.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.1.0) |
 | Instalación de la v1.1.0 en POCO X6 Pro 5G | ADB inalámbrico | ⚠️ No se pudo: el teléfono dejó de responder a ADB (`No route to host`) el 2026-12-21. La v1.0.0 sí se había instalado y probado antes. |
 
 - **Run de `main` con las reglas de rombos:** [50821100855](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50821100855) (commit `5fa28fa`) — 42 tests, lint, APK debug y smoke en verde.
-- **Run del tag `v1.1.0`:** PENDIENTE.
+- **Run del tag `v1.1.0`:** [50823978999](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50823978999) (commit `9305498`) — build, 42 tests, lint, smoke y release firmada en verde.
+- **Run de `main` con la documentación final:** [50823973243](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50823973243) (mismo commit `9305498`) — build + smoke en verde.
+- **Release v1.1.0:** publicada el 2026-12-21 14:47:57 UTC; ver sección 5.
 - **Release anterior:** [v1.0.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.0.0), firmada con la misma clave persistente; sin las reglas de rombos.
 
 ## 2. Cambio de reglas verificado
@@ -49,8 +51,8 @@ Workflow: [.github/workflows/android.yml](../.github/workflows/android.yml) — 
 | [50678935063](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50678935063) | `5545599` | tag v1.0.0 | ✅ | Release v1.0.0 (widget flotante), firmada con la clave persistente. |
 | [50819776551](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50819776551) | `a71fc52` | push main | ❌ | Build, lint y 42 tests ✅; smoke ❌ porque el test intentaba «bloquear» el cambio de origen de un x2 en el mismo turno en que ese x2 llenaba la barra. Cambiar el origen del x2 ya marcado es una edición válida (mismos 2 rombos); el bloqueo real se probó en el turno 11, que empieza lleno. Se corrigió el test en `5fa28fa`. |
 | [50821100855](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50821100855) | `5fa28fa` | push main | ✅ | **Run de `main` de la v1.1.0:** 42 tests, lint, APK debug y smoke completo con rombos, bloqueos, activación, espera automática y widget flotante. |
-| PENDIENTE | PENDIENTE | push main (docs) | PENDIENTE | Run de documentación final. |
-| PENDIENTE | PENDIENTE | tag v1.1.0 | PENDIENTE | Build + smoke + release firmada v1.1.0. |
+| [50823973243](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50823973243) | `9305498` | push main | ✅ | Documentación final de v1.1.0; build, tests, lint y smoke en verde. |
+| [50823978999](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50823978999) | `9305498` | tag v1.1.0 | ✅ | Build + 42 tests + lint + smoke + **release v1.1.0** firmada y publicada. |
 
 Las incidencias de infraestructura y smoke de la v1.0.0 (setup-android, expectativas de conteo, recorte de subtítulos, `layoutInflater`, vista previa encima de MainActivity) quedaron documentadas en el historial de runs y corregidas; la v1.0.0 terminó con [50678806215](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50678806215) y [50678935063](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50678935063) en verde.
 
@@ -92,22 +94,43 @@ Se instaló la release v1.0.0 y se probó: permiso de overlay pasando por Ajuste
 
 ### 4.2. v1.1.0 (reglas de rombos)
 
-- El APK se compiló y firmó en CI (PENDIENTE run) y se descargó/verificó localmente.
-- **No se pudo instalar en el teléfono**: el 2026-12-21 la sesión ADB inalámbrica dejó de responder (`No route to host`) y el equipo no volvió a aparecer. Las pruebas de reglas de rombos, widget flotante y esperas automáticas son las del emulador del CI (sección 3.4).
+- El APK se compiló y firmó en CI ([run 50823978999](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50823978999)); se descargó y verificó localmente (sección 5).
+- **No se pudo instalar en el teléfono**: el 2026-12-21 la sesión ADB inalámbrica dejó de responder (`No route to host`) y el equipo no volvió a aparecer. Las pruebas de reglas de rombos, widget flotante y esperas automáticas son las del emulador del CI (sección 3.4) y las 42 pruebas unitarias.
 - Al actualizar desde la v1.0.0, la app conserva los datos y los migra a las reglas de rombos; no hace falta desinstalar.
+- Captura del emulador con la build v1.1.0: `capturas/flotante-release.png` (no es del teléfono; el teléfono no estaba accesible).
 
 ## 5. APK release v1.1.0
 
-PENDIENTE de completar tras el tag `v1.1.0`:
+| Dato | Valor |
+| --- | --- |
+| Release | [v1.1.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.1.0) |
+| Asset | [RevisoraDeDiosas-v1.1.0.apk](https://github.com/MaximillionSnyder/RevisorDiosas/releases/download/v1.1.0/RevisoraDeDiosas-v1.1.0.apk) |
+| Tamaño | 8,428,333 bytes (~8.0 MiB) |
+| SHA-256 | `9e31c2a9ccf92c0807b120759ff5692cfb03620f4acf831693be56db65d5e8a3` |
+| Paquete / versión | `com.revisordiosas.app` · `versionName 1.1.0` · `versionCode 2` |
+| SDK | `minSdk 26` · `targetSdk 37` · `compileSdk 37` |
+| ABIs | `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` |
+| Firma | APK Signature Scheme v2 ✅ y v3 ✅ (v1 desactivado). RSA 2048. |
+| Certificado | `CN=RevisoraDeDiosas, OU=Personal, O=MaximillionSnyder, L=Lima, ST=Lima, C=PE` |
+| SHA-256 del certificado | `94:E9:F6:4B:86:60:48:28:29:52:FF:DE:2D:A7:13:27:85:08:78:95:83:28:98:BD:A9:71:A1:7E:9C:2A:7A:DD` |
+| Permisos | `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS` + permiso interno de receivers. **Sin `INTERNET`**, sin accesibilidad ni captura de pantalla. |
+| Componentes | `MainActivity`; `FloatingWidgetService` (`foregroundServiceType="specialUse"`); `TrackerWidgetProvider`; `provides-component: app-widget` |
+| Job de publicación | [run 50823978999](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50823978999), job «Firmar y publicar Release» ✅ |
+| Publicada | 2026-12-21 14:47:57 UTC |
+| Copia local | `entrega/RevisoraDeDiosas-v1.1.0.apk` (ignorada por git) |
 
-- URL de la Release y del asset.
-- Tamaño, SHA-256 y `aapt2 dump badging`.
-- Firma V2/V3 y huella SHA-256 del certificado.
-- Run del tag y del job de release.
+Verificaciones sobre el archivo descargado:
+
+- `sha256sum` coincide con el digest del asset en GitHub (`9e31c2a9…`).
+- `apksigner verify --verbose --print-certs` → «Verifies», v2 y v3; huella del certificado igual a la de la clave persistente y a la de la v1.0.0.
+- `aapt2 dump badging` / `dump permissions` → paquete, versión 1.1.0 (versionCode 2), SDK, ABIs, permisos y componente de widget esperados.
+- Las notas de la Release se actualizaron a mano para describir las reglas de rombos, los hashes y los runs; el workflow quedó actualizado para que los próximos tags las generen con las reglas nuevas.
+- **No instalada en el teléfono** por pérdida de la conexión ADB; el APK está publicado y verificado. La verificación funcional de esta versión es el smoke del emulador + 42 tests unitarios.
 
 ## 6. Limitaciones de la verificación
 
 - El smoke del emulador usa un host de depuración para el widget de inicio y el overlay real para el flotante; no añade el widget de inicio al launcher del emulador.
-- La v1.1.0 no se pudo probar en el POCO X6 Pro 5G por pérdida de la conexión ADB; la lógica de rombos se validó con 42 tests unitarios, el smoke del emulador y revisión visual de capturas.
+- La v1.1.0 no se pudo probar en el POCO X6 Pro 5G por pérdida de la conexión ADB; la lógica de rombos se validó con 42 tests unitarios, el smoke del emulador y revisión visual de capturas. El APK release v1.1.0 está publicado y verificado en firma/metadatos.
+- La migración de datos de v1.0.0 se probó con tests unitarios y de códec (formato antiguo con cuarto campo de lista manual); no se probó una actualización real sobre datos de la app en el teléfono porque el teléfono no estaba accesible.
 - La app no registra el color de cada fragmento (solo el color de la diosa activada) ni el fragmento extra ocasional de «Progenitors and Guides»; el contador de 8 rombos es global.
 - La base de «1 rombo por acción desde el turno 3» y «sin rombos en el turno de activación» sigue a Latinuma y GameTora; si Global cambia esas reglas, se ajusta en `FragmentRules.kt`.

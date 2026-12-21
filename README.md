@@ -184,7 +184,7 @@ El workflow oficial es **[.github/workflows/android.yml](.github/workflows/andro
   4. **Smoke test en emulador Android 14:** instala el APK, recorre la app, infla el RemoteViews real del widget de inicio, llena la sabiduría con x2, comprueba los bloqueos (diosa sin rombos, x2 con la barra llena), la activación, las esperas automáticas y el widget flotante; comprueba persistencia, mapa, diálogo, historial, guía y el reinicio con doble toque. Guarda capturas en el artefacto `revisora-de-diosas-smoke`.
   5. Subida del APK debug como artefacto `revisora-de-diosas-debug-apk` y de los reportes si algo falla.
 - **Tag `v*`:** además comprueba que el tag coincide con `versionName`, descifra la clave de release desde los secretos, compila `assembleRelease`, verifica la firma con `apksigner`, sube el APK y publica una Release de GitHub con notas. El job de release depende del build y del smoke test.
-- Para publicar una versión: subir `versionCode`/`versionName` en `app/build.gradle.kts`, pasar el CI en `main`, crear el tag (`git tag v1.0.0 && git push origin v1.0.0`) y esperar a los jobs de build, smoke y release.
+- Para publicar una versión: subir `versionCode`/`versionName` en `app/build.gradle.kts`, pasar el CI en `main`, crear el tag (`git tag v1.1.0 && git push origin v1.1.0`) y esperar a los jobs de build, smoke y release.
 
 ### Firma y actualizaciones
 
