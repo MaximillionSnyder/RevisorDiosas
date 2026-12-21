@@ -4,6 +4,8 @@
 
 Bitácora personal para **Grandmasters** de *Umamusume: Pretty Derby*. El registro principal se hace con un **widget flotante**: un panel pequeño que se superpone al juego, se arrastra, se colapsa en un rombo y no ocupa toda la pantalla. Sirve para anotar los turnos con doble fragmento (x2), las diosas que activas y los turnos en que la sabiduría estaba lista pero no la ejecutaste.
 
+La app aplica las **reglas de rombos** del escenario: 1 rombo por turno desde el turno 3, 2 con x2, tope de 8. Cuando la sabiduría está llena bloquea más x2 y solo permite activar una diosa; al activarla consume los 8 y ese turno no suma rombos. Los turnos de «lista sin usar» se cuentan solos.
+
 > App personal, no oficial y sin afiliación con Cygames. Sin internet, sin cuentas y sin anuncios. Para el widget flotante Android pide permiso para mostrar sobre otras apps y un servicio en primer plano; todos los registros se quedan en el teléfono.
 
 ## Descargar e instalar
@@ -11,8 +13,8 @@ Bitácora personal para **Grandmasters** de *Umamusume: Pretty Derby*. El regist
 La APK la compila y publica **GitHub Actions**; no hace falta compilar en local.
 
 1. Entra en **[Releases](https://github.com/MaximillionSnyder/RevisorDiosas/releases/latest)** desde el teléfono.
-2. Descarga `RevisoraDeDiosas-v1.0.0.apk`.
-3. Ábrela y permite instalar desde esa fuente cuando Android lo pida. Es una build **release firmada** con la clave del proyecto; las próximas versiones se podrán instalar encima sin borrar tus datos.
+2. Descarga `RevisoraDeDiosas-v1.1.0.apk`.
+3. Ábrela y permite instalar desde esa fuente cuando Android lo pida. Es una build **release firmada** con la clave del proyecto; las próximas versiones se podrán instalar encima sin borrar tus datos. Si vienes de la v1.0.0, instálala encima: tus carreras se migran a las reglas de rombos (se conservan los x2 y las activaciones válidas y se recalculan las esperas).
 4. Abre la app, pulsa **Activar** en la tarjeta **Widget flotante** y concede el permiso para **mostrar sobre otras apps** cuando Android lo pida. Al volver, el panel aparecerá flotando sobre lo que tengas abierto.
 5. Arrástralo desde la cabecera a la zona de la pantalla que quieras. Pulsa **—** para colapsarlo en un rombo de 58 dp y tócalo para abrirlo de nuevo; pulsa **×** (o «Cerrar» en la notificación) para apagarlo.
 
@@ -29,7 +31,7 @@ Así se ve el panel (el esquema es orientativo; el real usa el tema oscuro y los
 ```
 ┌ REVISORA DE DIOSAS ──────────────── [—] [×] ┐
 │ Turno 12 / 78                              │
-│ x2 3 · Diosas 2 · Listas 1                 │
+│ Rombos 5/8 · x2 3 · Diosas 2 · Listas 1    │
 │ [ Iniciar ] [ Turno +1 ] [ x2 Entreno ] [ x2 Carrera ] │
 │ [ Diosa azul ] [ Diosa roja ] [ Diosa amarilla ] [ Lista sin usar ] │
 └────────────────────────────────────────────┘
@@ -41,24 +43,37 @@ Así se ve el panel (el esquema es orientativo; el real usa el tema oscuro y los
 - El servicio en primer plano mantiene el panel vivo mientras juegas y muestra una notificación de baja prioridad con la acción **Cerrar**. Tocar la notificación abre la app.
 - Si cierras la app desde recientes, el widget puede seguir activo mientras el sistema mantenga el servicio; si se apaga, vuelve a pulsar **Activar** en la app.
 
+### Reglas de rombos que aplica la app
+
+| Regla del escenario | Cómo la aplica Revisora de Diosas |
+| --- | --- |
+| Cada acción da **1 rombo** desde el turno 3 | Se suma 1 rombo automáticamente en cada turno desde el 3; en los turnos 1–2 no hay rombos ni x2. |
+| Un **x2** da 2 rombos | Se suma 1 rombo extra cuando marcas x2. Con **6 rombos o menos** al empezar el turno se puede marcar; con **7** ya no salen dobles y con **8** no se gana ninguno, así que el botón se bloquea y avisa. |
+| **8 rombos** llenan la sabiduría | El medidor de la app y la cabecera del widget muestran `Rombos X/8`. Al llegar a 8 se bloquean los x2; solo se puede activar una diosa o esperar. |
+| La diosa se activa manualmente | Solo se puede marcar una diosa cuando la sabiduría está llena al empezar el turno o cuando la acción de ese turno la llena (por ejemplo, 6 rombos + x2, o 7 rombos + 1). El color lo eliges tú; la app no calcula el color de los fragmentos. |
+| Activar consume la sabiduría | Al activar una diosa se consumen los 8 rombos y **ese turno no suma rombos**; el siguiente turno empieza de 0. |
+| Si está llena y no la activas, pierdes turnos | Esos turnos se cuentan solos como **lista sin usar**: si la sabiduría está llena al empezar el turno y no marcas una diosa, el turno cuenta como espera. No hay que marcar nada a mano. |
+
+Ejemplo sin x2: la barra se llena al final del turno 10. Si no activas, los turnos 11 y 12 cuentan como lista sin usar; si activas en el 13, el 13 es diosa y el siguiente turno empieza de 0. Si activas en el mismo turno 10 en que se llena, no hay espera.
+
 | Cuadrado | Qué hace | Cómo se deshace |
 | --- | --- | --- |
 | **Iniciar** | Empieza una carrera nueva en el turno 1. Si ya hay una en curso, pide un **segundo toque en menos de 5 s** y archiva la anterior en el historial. Si la carrera ya llegó al turno 78, empieza una nueva directa. | — |
 | **Turno +1** | Avanza exactamente un turno. No se puede saltar ni retroceder; se detiene en el 78. | No se deshace; se corrigen las marcas, no el turno |
-| **x2 Entreno** | Marca que el turno actual tuvo un doble de fragmentos de entrenamiento/amistad. | Toca otra vez |
-| **x2 Carrera** | Marca que el turno actual tuvo un doble de una carrera objetivo. | Toca otra vez |
-| **Diosa azul / roja / amarilla** | Registra la sabiduría activada en el turno actual. | Toca el mismo color otra vez; tocar otro color la cambia |
-| **Lista sin usar** | Marca que en este turno la sabiduría estaba lista y no la activaste. | Toca otra vez |
+| **x2 Entreno** | Marca un doble de fragmentos de entrenamiento/amistad. Solo está disponible desde el turno 3 y con 6 rombos o menos. | Toca otra vez |
+| **x2 Carrera** | Marca un doble de una carrera objetivo. Misma regla de rombos. | Toca otra vez |
+| **Diosa azul / roja / amarilla** | Registra la sabiduría activada en el turno actual. Solo se puede marcar con la sabiduría llena (o si este turno la llena). | Toca el mismo color otra vez; tocar otro color la cambia |
+| **Lista sin usar** | **Automático.** Se ilumina cuando la sabiduría estaba llena al empezar el turno y no activaste una diosa. No se marca a mano; si lo tocas, solo te informa. | No aplica: se recalcula solo |
 
 Detalles de comportamiento:
 
 - El widget actúa siempre sobre el **turno actual**. Las marcas se guardan al instante y sobreviven si se cierra la app o se reinicia el teléfono.
-- Un turno admite **un x2** y **una diosa** como máximo. El x2 puede convivir con una diosa o con «Lista sin usar».
-- Si activas una diosa en un turno, la marca de «Lista sin usar» de ese turno se limpia automáticamente: no puede ser a la vez «lista sin usar» y «ejecutada».
-- Si ya activaste una diosa, el botón «Lista sin usar» no aplica y el widget te avisa.
-- **x2 Otro** (descanso, salida u otra carrera con doble aleatorio) se marca desde la app. En el panel flotante están los dos orígenes más habituales para que quepa en los ocho cuadrados.
-- Las marcas de turnos pasados se pueden corregir desde el **mapa de 78 turnos** de la app. El panel flotante solo actúa sobre el turno actual.
+- Un turno admite **un x2** y **una diosa** como máximo. El x2 puede convivir con una diosa cuando el turno se llena con ese x2.
+- Los botones bloqueados se ven apagados; si los tocas, el panel explica el motivo (por ejemplo, «Rombos llenos: activa o espera» o «Aún no hay 8 rombos (2/8)»).
+- **x2 Otro** (descanso, salida u otra carrera con doble aleatorio) se marca desde la app y sigue las mismas reglas. En el panel flotante están los dos orígenes más habituales para que quepa en los ocho cuadrados.
+- Las marcas de turnos pasados se pueden corregir desde el **mapa de 78 turnos** de la app. El diálogo de edición rechaza marcas inválidas y cambios que invaliden turnos posteriores.
 - La cabecera del panel es la zona de arrastre; los botones **—** y **×** no se mueven con el panel.
+- La app **no calcula el color** de la sabiduría (depende de los colores de los 8 fragmentos; el jugador elige la diosa) ni suma el fragmento extra ocasional de la carta «Progenitors and Guides».
 
 ### Widget de inicio opcional (4×2)
 
@@ -87,9 +102,9 @@ Tres pestañas:
 
 - **Widget flotante:** tarjeta con **Activar/Ocultar** y el estado del overlay. Al activarlo se pide el permiso de «mostrar sobre otras apps» si falta.
 - **Tarjeta de turno:** turno actual / 78, porcentaje, barra de progreso, año, fase, hito de hoy o próximo hito y marcas del turno actual.
-- **Acciones rápidas:** Iniciar, +1 Turno, x2 Entreno/Carrera/Otro, Diosa azul/roja/amarilla y Lista sin usar. Es el mismo registro del widget, con x2 Otro incluido.
-- **Resumen:** turnos con doble x2, diosas activadas y turnos con la lista sin usar. Debajo, el desglose por origen, por color de diosa y las esperas (racha actual, espera más larga y número de esperas). Avisa si la sabiduría lleva turnos lista sin usarse.
-- **Mapa de los 78 turnos:** rejilla de 12 columnas agrupada por Junior, Clásico, Senior y Final. Cada cuadrado es un turno; las tiras de color indican x2 (dorado), diosa (azul/rojo/amarillo) y lista sin usar (turquesa); el borde dorado marca el turno actual. Tocar un turno alcanzado abre un diálogo para revisar o corregir sus marcas.
+- **Acciones rápidas:** medidor de **rombos** (8 pips, `X/8` y explicación del estado), Iniciar, +1 Turno, x2 Entreno/Carrera/Otro, Diosa azul/roja/amarilla y estado automático de Lista sin usar. Es el mismo registro del widget, con x2 Otro incluido.
+- **Resumen:** turnos con doble x2, diosas activadas y turnos con la lista sin usar (automática). Debajo, el desglose por origen, por color de diosa y las esperas (racha actual, espera más larga y número de episodios). Avisa si la sabiduría lleva turnos lista sin usarse.
+- **Mapa de los 78 turnos:** rejilla de 12 columnas agrupada por Junior, Clásico, Senior y Final. Cada cuadrado es un turno; las tiras de color indican x2 (dorado), diosa (azul/rojo/amarillo) y lista sin usar automática (turquesa); el borde dorado marca el turno actual. Tocar un turno alcanzado abre un diálogo que muestra los rombos antes/después y permite corregir x2/diosa con validación.
 
 ### Historial
 
@@ -108,7 +123,7 @@ Resumen en español de lo investigado: los 78 turnos y sus hitos, cómo caen los
 - **Duración:** 78 turnos = 3 años de 24 turnos + 5 turnos extra + la final. Make Debut es el turno 12; GUR/WBC/SWBC se celebran después de la acción de los turnos 24/48/72; los campamentos son 37–40 y 61–64; la final es el turno 78.
 - **Fragmentos («rombos»):** empiezan en el turno 3; 8 fragmentos forman una sabiduría. Las carreras objetivo y la amistad suelen dar x2; el entrenamiento normal nunca; descanso/salida/otras carreras a veces. Con 7 fragmentos ya no salen dobles y con 8 no sale ninguno hasta activar.
 - **Diosas:** azul (Godolphin Barb), roja (Darley Arabian) y amarilla (Byerley Turk); cada una tiene un efecto de un turno y sube su nivel permanente.
-- **Lista sin usar:** los turnos en que la sabiduría estaba lista y no se ejecutó se registran a mano; la app los cuenta, mide la racha y los muestra en el mapa.
+- **Lista sin usar:** los turnos en que la sabiduría estaba llena al empezar y no se activó se calculan automáticamente a partir de los rombos; la app los cuenta, mide la racha y los muestra en el mapa.
 
 El detalle completo con enlaces y citas está en **[docs/investigacion-grandmasters.md](docs/investigacion-grandmasters.md)**. El registro de verificación del CI, del APK y de las pruebas en emulador y en el teléfono está en **[docs/verificacion.md](docs/verificacion.md)**.
 
@@ -132,13 +147,14 @@ El detalle completo con enlaces y citas está en **[docs/investigacion-grandmast
 - **Widget de inicio opcional:** `RemoteViews` + `AppWidgetProvider`, sin Glance.
 - **StateFlow + SharedPreferences** como única fuente de verdad compartida entre app, widget flotante y widget de inicio. Cada mutación persiste con `commit` síncrono (para no perder un toque) y refresca los widgets.
 - Lógica de dominio pura y testeable en `app/src/main/java/com/revisordiosas/app/model/`: calendario, reglas de marcas, estadísticas y códec.
-- 22 pruebas unitarias JUnit (calendario, acciones, estadísticas, códec y corrupción de datos).
+- 42 pruebas unitarias JUnit (calendario, reglas de rombos, acciones, estadísticas, códec y corrupción de datos).
 
 ```
 app/src/main/java/com/revisordiosas/app/
 ├── MainActivity.kt                     # edge-to-edge + tema + RevisoraApp
 ├── model/
 │   ├── Grandmasters.kt                 # 78 turnos, calendario, hitos, diosas y fuentes
+│   ├── FragmentRules.kt                # rombos, topes, activación y esperas automáticas
 │   ├── RunState.kt                     # marcas, acciones inmutables y estadísticas
 │   └── RunCodec.kt                     # persistencia en texto plano
 ├── data/
@@ -165,7 +181,7 @@ El workflow oficial es **[.github/workflows/android.yml](.github/workflows/andro
   1. Tests unitarios: `gradle :app:testDebugUnitTest`.
   2. Lint: `gradle :app:lintDebug` (bloqueante).
   3. Compilación: `gradle :app:assembleDebug` y verificación de firma con `apksigner`.
-  4. **Smoke test en emulador Android 14:** instala el APK, recorre la app, infla el RemoteViews real del widget de inicio, añade/abre el widget flotante, pulsa sus cuadrados, comprueba persistencia, mapa, diálogo, historial, guía y el reinicio con doble toque. Guarda capturas en el artefacto `revisora-de-diosas-smoke`.
+  4. **Smoke test en emulador Android 14:** instala el APK, recorre la app, infla el RemoteViews real del widget de inicio, llena la sabiduría con x2, comprueba los bloqueos (diosa sin rombos, x2 con la barra llena), la activación, las esperas automáticas y el widget flotante; comprueba persistencia, mapa, diálogo, historial, guía y el reinicio con doble toque. Guarda capturas en el artefacto `revisora-de-diosas-smoke`.
   5. Subida del APK debug como artefacto `revisora-de-diosas-debug-apk` y de los reportes si algo falla.
 - **Tag `v*`:** además comprueba que el tag coincide con `versionName`, descifra la clave de release desde los secretos, compila `assembleRelease`, verifica la firma con `apksigner`, sube el APK y publica una Release de GitHub con notas. El job de release depende del build y del smoke test.
 - Para publicar una versión: subir `versionCode`/`versionName` en `app/build.gradle.kts`, pasar el CI en `main`, crear el tag (`git tag v1.0.0 && git push origin v1.0.0`) y esperar a los jobs de build, smoke y release.
@@ -183,14 +199,15 @@ La app se compila con JDK 17, Gradle 9.5.0, AGP 9.3.0, SDK de Android 37 y build
 
 - El registro es **manual**: la app no lee la pantalla del juego. Es una decisión de privacidad y simplicidad.
 - El widget flotante solo modifica el turno actual. Para corregir un turno pasado hay que abrir la app.
-- «Lista sin usar» se marca turno a turno; no se deduce de un contador de fragmentos porque ese contador no forma parte del pedido inicial.
+- «Lista sin usar» es automática; no se marca a mano.
+- La app no registra el color de cada fragmento (solo el color de la diosa que activas) ni el fragmento extra de «Progenitors and Guides»; el contador de 8 rombos es global.
 - No hay «x2 Otro» en el widget (sí en la app).
 - Algunos fabricantes (HyperOS/MIUI incluidos) añaden permisos extra de ventanas emergentes en segundo plano o autostart; si el panel desaparece al salir de la app, hay que activarlos en Ajustes.
 - La rotación con el panel abierto recoloca y limita la posición, pero el panel está pensado para usarse en vertical como el juego.
 - El widget de inicio 4×2 (opcional) se probó en el host de vista previa del CI y en la vista previa real del teléfono, pero no se dejó añadido al launcher en la prueba final; el widget flotante sí se probó en el launcher de HyperOS.
 - La **release v1.0.0** se instaló y probó en un POCO X6 Pro 5G con Android 15: instalación, permiso de overlay, activación, botones, arrastre, burbuja, cierre y doble toque de Iniciar. El detalle, hashes y capturas están en [docs/verificacion.md](docs/verificacion.md). El CI valida compilación, tests, lint, firma y el flujo completo en emulador.
 
-Posibles siguientes iteraciones: contador de fragmentos 0–8 que marque automáticamente cuándo la sabiduría está lista y avise del tope 7/8; registrar el tercer fragmento de «Progenitors and Guides»; más tamaños/opacidad del panel flotante; exportar/compartir el resumen.
+Posibles siguientes iteraciones: registrar el color de los fragmentos para predecir la sabiduría (1.º y 5.º); añadir el tercer fragmento de «Progenitors and Guides»; más tamaños/opacidad del panel flotante; exportar/compartir el resumen.
 
 ## Fuentes
 

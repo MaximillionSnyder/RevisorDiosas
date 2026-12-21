@@ -113,8 +113,9 @@ Un turno solo admite un x2 en la app. Es una simplificación deliberada: en el j
 - Con **7 fragmentos** ya no salen dobles: una carrera objetivo que caiga con 7 fragmentos solo entrega **1**.
 - Con **8 fragmentos** no se obtiene ninguno hasta activar la sabiduría; una carrera objetivo en ese estado **desperdicia** sus dos fragmentos.
 - La sabiduría se puede activar antes de la carrera para no perder fragmentos.
+- Al activar una diosa se consumen los 8 fragmentos y **no se pueden obtener más hasta el turno siguiente**: el turno de activación no suma rombos. Si la sabiduría queda llena al final de un turno, se puede activar en ese mismo turno (después de la acción) o dejarla lista para después.
 
-Fuentes: GameTora («If you currently have 7 fragments, a double cannot trigger. If you currently have 8, no action will award any fragments»), Latinuma («con 7 fragmentos ya no salen dobles y con 8 no sale ninguno») y Game8 (la carrera objetivo en 8 pierde los 2 fragmentos; con 7 se reduce a 1). [GameTora](https://gametora.com/umamusume/grand-masters) · [Latinuma](https://latinuma.com/guia-escenarios.html) · [Game8](https://game8.jp/umamusume/510269)
+Fuentes: GameTora («You cannot obtain any more fragments until the turn after you do so»), Latinuma («If you currently have 7 fragments, a double cannot trigger. If you currently have 8, no action will award any fragments»), Latinuma («con 7 fragmentos ya no salen dobles y con 8 no sale ninguno») y Game8 (la carrera objetivo en 8 pierde los 2 fragmentos; con 7 se reduce a 1). [GameTora](https://gametora.com/umamusume/grand-masters) · [Latinuma](https://latinuma.com/guia-escenarios.html) · [Game8](https://game8.jp/umamusume/510269)
 
 ### 2.4. ¿De qué color sale la sabiduría?
 
@@ -147,14 +148,16 @@ Cuando se juntan 8 fragmentos, la sabiduría queda **lista** pero no se ejecuta 
 - los fragmentos de una carrera objetivo se pierden o se reducen;
 - se retrasa la subida de nivel de la diosa.
 
-Por eso el usuario quiere medir **cuántos turnos tiene la activación lista pero no la ejecuta**. En la app:
+Por eso el usuario quiere medir **cuántos turnos tiene la activación lista pero no la ejecuta**. La app lo calcula automáticamente a partir de los rombos:
 
-- El botón **Lista sin usar** se marca en **cada turno** en que la sabiduría estaba lista y no se activó.
-- Si en el mismo turno se activa una diosa, la marca de «lista» de ese turno se limpia automáticamente: no puede ser a la vez «lista sin usar» y «diosa activada».
-- El resumen muestra el total de turnos marcados, la racha actual, la espera más larga y el número de esperas.
-- En el mapa de 78 turnos se ve la tira de color de cada turno y se puede corregir cualquier turno pasado.
+- Cada acción desde el turno 3 da 1 rombo; un x2 da 2. Al llegar a 8 la sabiduría queda llena.
+- Si la sabiduría está llena al **empezar** un turno y no se activa una diosa en ese turno, ese turno cuenta como **lista sin usar** (no se marca a mano).
+- Si la sabiduría se llena con la acción de un turno y se activa en ese mismo turno, no hay espera; si se deja llena, los turnos siguientes serán de espera.
+- Al activar una diosa se consumen los 8 rombos y ese turno no suma rombos; el siguiente empieza de 0.
+- El resumen muestra el total de turnos de espera, la racha actual, la espera más larga y el número de episodios; el mapa marca los turnos de espera en turquesa.
+- El cuadrado «Lista sin usar» del widget se ilumina solo en los turnos de espera; tocarlo únicamente informa. No permite anotar nada a mano.
 
-La guía de la app incluye un ejemplo concreto: si la sabiduría estuvo lista en los turnos 20, 21 y 22 y se activó en el 23, se marcan 20–22 como «Lista sin usar» y el 23 como «Diosa»; el resumen contará 3 turnos de espera.
+Ejemplo concreto: si la sabiduría se llena al final del turno 10 y no se activa, los turnos 11 y 12 cuentan como lista sin usar; si se activa en el 13, el 13 es diosa y la espera suma 2 turnos. Si se activa en el mismo turno 10, no hay espera.
 
 Kamigame y Game8 recomiendan usar la sabiduría pronto salvo excepciones concretas (campamento cerca, turno con pocas cartas, buscar la roja en diciembre). La app no juzga la decisión: solo mide la espera. [Kamigame](https://kamigame.jp/umamusume/page/251718874821586120.html) · [Game8](https://game8.jp/umamusume/510269)
 
@@ -166,7 +169,7 @@ Kamigame y Game8 recomiendan usar la sabiduría pronto salvo excepciones concret
 | Widget activo durante el juego | **Widget flotante** pequeño y arrastrable sobre el juego (overlay con `TYPE_APPLICATION_OVERLAY`), colapsable a un rombo de 58 dp; además, widget de inicio 4×2 opcional |
 | «Turnos que tenemos doble rombos» | Botones x2 Entreno / x2 Carrera (y x2 Otro en la app); contador, desglose por origen, porcentaje y mapa por turno |
 | «Activación de diosa» | Tres botones de color; contador total y por diosa; registro del turno |
-| «Cuántos turnos tenemos lista la activación pero no la ejecutamos» | Botón Lista sin usar por turno; total, racha actual, espera más larga y número de esperas |
+| «Cuántos turnos tenemos lista la activación pero no la ejecutamos» | **Automático:** se cuentan los turnos en que la sabiduría está llena al empezar y no se activa; total, racha actual, espera más larga y episodios. El cuadrado «Lista sin usar» solo se ilumina e informa |
 | «Turnos incrementales» | Solo existe Turno +1; no se puede saltar ni retroceder; se detiene en 78; cada marca queda ligada a un número de turno |
 | «Un cuadrado para iniciar» | Botón Iniciar (en el widget flotante, el de inicio y la app): empieza en el turno 1; con una carrera en curso pide un segundo toque en menos de 5 s; la anterior se archiva en el historial |
 | «Cuántos turnos tenemos en ese escenario» | 78 turnos, mostrados en cabecera, barra de progreso, mapa, guía y pruebas unitarias |
@@ -185,14 +188,31 @@ El pedido inicial hablaba de un widget activo durante el juego. Tras probar el w
 
 Esto añade permisos que antes no estaban: `SYSTEM_ALERT_WINDOW` («Mostrar sobre otras apps»), `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` para mantener el panel vivo y `POST_NOTIFICATIONS` para la notificación del servicio. Sigue **sin** `INTERNET`, accesibilidad o captura de pantalla.
 
+### Reglas de rombos aplicadas (pedido posterior)
+
+El usuario pidió que la app aplicara las reglas de fragmentos: «cuando después de 8 turnos […] ya tendrías todos los fragmentos llenos y no deberías poder anotar otra opción». Se implementó un contador de rombos derivado turno a turno (`FragmentRules.kt`):
+
+- **1 rombo por acción desde el turno 3**; los turnos 1 y 2 no dan rombos.
+- **x2 = 2 rombos** (1 base + 1 extra): solo se permite marcar x2 desde el turno 3 y con **6 rombos o menos** al empezar el turno. Con 7 ya no salen dobles y con 8 no sale ninguno; con 6 un x2 llena la sabiduría.
+- **8 rombos = sabiduría llena.** Con la barra llena no se pueden marcar x2; solo se puede activar una diosa (o esperar).
+- **Diosa:** solo se puede activar si la sabiduría está llena al empezar el turno o si la acción de ese turno la llena (por ejemplo, 6 rombos + x2, o 7 rombos + 1). La activación consume los 8 rombos y **el turno de activación no suma rombos** (GameTora: no se obtienen más hasta el turno siguiente). El siguiente turno empieza de 0.
+- **Un turno sin activación con la barra llena al empezar cuenta como lista sin usar**, y se calcula solo. Con 8 turnos normales desde el turno 3, la barra se llena al final del turno 10; sin x2, los turnos 11 y 12 son espera si no se activa.
+- Las reglas se aplican en la app, el widget flotante y el widget de inicio; los botones bloqueados se ven apagados y, al tocarlos, explican el motivo. Las ediciones del mapa rechazan marcas inválidas o cambios que invaliden turnos posteriores.
+- Los datos de v1.0.0 se migran: se conservan x2 y activaciones válidas, se descartan marcas manuales de «lista sin usar» y se recalculan las esperas.
+
+Esto sigue las fuentes: Latinuma («desde el turno 3, cada acción da uno», «con 7 ya no salen dobles y con 8 no sale ninguno»), GameTora (dobles, tope 7/8 y «no se pueden obtener más fragmentos hasta el turno siguiente» a absorber la sabiduría) y Game8 (carrera objetivo con 7/8). [Latinuma](https://latinuma.com/guia-escenarios.html) · [GameTora](https://gametora.com/umamusume/grand-masters)
+
 ### Por qué el registro es manual
 
 La app **no lee la pantalla del juego** ni usa accesibilidad o captura de pantalla. Eso evita permisos invasivos, consumo y fragilidad; el precio es que el usuario marca los eventos con los cuadrados del widget flotante. Es coherente con el pedido: «pequeños cuadrados para darle click y así informamos qué es lo que estamos haciendo».
 
 ### Simplificaciones conscientes
 
-- **Un x2 por turno.** El juego puede dar un tercer fragmento con la carta «Progenitors and Guides», pero el turno sigue siendo un solo turno con doble. Si en el futuro se quiere registrar el tercio extra, se puede añadir un contador de fragmentos.
-- **«Lista sin usar» se marca por turno.** No se deduce automáticamente de los fragmentos porque la app no lleva el conteo de fragmentos; el usuario indicó que esos datos se ingresan a mano. Se puede añadir un contador de fragmentos 0–8 en una siguiente iteración.
+- **Un x2 por turno.** El juego puede dar un tercer fragmento con la carta «Progenitors and Guides», pero el turno sigue siendo un solo turno con doble; el contador de rombos ya existe y el tercio extra se trata en el punto siguiente.
+- **La app no calcula el color de la sabiduría.** El color depende de los colores de los 8 fragmentos (con el 1.º y el 5.º pesando más) y la app no registra el color de cada fragmento; el jugador elige qué diosa activó. El contador de 8 rombos es global, no por color.
+- **El fragmento extra de «Progenitors and Guides» no se registra aparte.** El modelo cuenta 1 rombo base por turno y +1 si hay x2; el tercer fragmento ocasional de esa carta no se suma (se puede implementar como botón extra en una siguiente iteración).
+- **Un x2 con 7 rombos no se permite marcar.** En el juego la acción ocurre, pero solo da 1 rombo (no es un doble); en la app se marca el turno sin x2 y el rombo base se suma solo. Con 8 rombos la acción no da ninguno.
+- **El turno de activación no suma rombos.** Si se activa en un turno lleno, la barra queda en 0 hasta el turno siguiente; si se activa en el mismo turno en que se llena, los 8 rombos se consumen y el siguiente empieza de 0. Es la lectura de GameTora («no se pueden obtener más fragmentos hasta el turno siguiente»).
 - **La final y las carreras especiales no se marcan automáticamente.** El widget registra lo que el usuario toca; la guía y el diálogo de turno explican qué hito cae en cada turno.
 - **«x2 Otro» no está en el widget.** Se reserva para la app porque el caso más común es entreno o carrera; el widget tiene los 8 cuadrados principales para caber en 4×2 (y el flotante en ~320 × 160 dp).
 

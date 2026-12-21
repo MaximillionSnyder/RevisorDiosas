@@ -378,14 +378,6 @@ def main() -> int:
         expect("6|C||0" in parse_current(read_prefs())["marks"], "turno 6 llena la sabiduría (8 rombos)")
         screenshot("07-widget-lleno.png")
 
-        # Sabiduría llena: otro x2 (o cambiar de origen) no debe poder anotarse.
-        tap("x2 Entreno")
-        time.sleep(0.8)
-        marks = parse_current(read_prefs())["marks"]
-        expect("6|C||0" in marks and "6|E||0" not in marks,
-               "x2 bloqueado con la sabiduría llena")
-        wait_for(widget_summary(8, 4, 0, 0))
-
         # Activar en el mismo turno en que se llena: consume los 8 y deja 0.
         tap("Diosa roja")
         wait_for(widget_summary(0, 4, 1, 0))
@@ -425,6 +417,14 @@ def main() -> int:
         wait_for("Turno 11 / 78")
         wait_for(widget_summary(8, 8, 1, 1))
         screenshot("09-widget-espera.png")
+
+        # Con la sabiduría llena al empezar el turno no se puede marcar ningún x2.
+        tap("x2 Entreno")
+        time.sleep(0.8)
+        marks = parse_current(read_prefs())["marks"]
+        expect("11|E||0" not in marks and not any(line.startswith("11|") for line in marks),
+               "x2 bloqueado con la sabiduría llena")
+        wait_for(widget_summary(8, 8, 1, 1))
 
         # «Lista sin usar» es automático: tocarlo no debe escribir nada.
         before = read_prefs().get("current_run", "")
