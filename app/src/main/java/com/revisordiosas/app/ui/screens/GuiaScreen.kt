@@ -262,10 +262,16 @@ fun GuiaScreen() {
                 style = MaterialTheme.typography.bodyMedium,
                 color = DiosaPalette.TextSecondary,
             )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "En la tarjeta «Widget flotante» de la app también eliges Fondo (Sólido o Translúcido) y Tamaño (Pequeño, Mediano o Grande). Se aplican al instante al panel flotante y se recuerdan; la burbuja colapsada sigue midiendo 58 dp. El modo translúcido deja ver el juego a través del panel sin bajar la opacidad del texto.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = DiosaPalette.TextSecondary,
+            )
             Spacer(Modifier.height(11.dp))
             WidgetActionRow(
                 "Iniciar",
-                "Empieza en el turno 1. Si hay una carrera en curso, pide un segundo toque en menos de 5 segundos para no borrarla por accidente; la anterior se guarda en el historial. Si la carrera ya terminó, empieza una nueva directa.",
+                "Empieza en el turno 1 al instante, con un solo toque. Si hay una carrera en curso, primero se archiva en el historial y luego empieza la nueva; si la carrera ya terminó, empieza una nueva directa.",
                 DiosaPalette.Violet,
             )
             WidgetActionRow(

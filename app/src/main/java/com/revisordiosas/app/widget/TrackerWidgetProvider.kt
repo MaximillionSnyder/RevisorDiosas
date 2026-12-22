@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import com.revisordiosas.app.data.StartConfirmation
 import com.revisordiosas.app.data.TrackerActions
 import com.revisordiosas.app.data.TrackerRepository
 import com.revisordiosas.app.model.DoubleSource
@@ -33,9 +32,8 @@ class TrackerWidgetProvider : AppWidgetProvider() {
         }
         val appContext = context.applicationContext
         val repo = TrackerRepository.get(appContext)
-        if (action != ACTION_START) StartConfirmation.clear(appContext)
         val feedback = when (action) {
-            ACTION_START -> StartConfirmation.request(appContext, repo).feedback
+            ACTION_START -> TrackerActions.startNewRun(repo)
             ACTION_NEXT -> TrackerActions.nextTurn(repo)
             ACTION_DOUBLE_TRAINING -> TrackerActions.toggleDouble(repo, DoubleSource.TRAINING)
             ACTION_DOUBLE_RACE -> TrackerActions.toggleDouble(repo, DoubleSource.RACE)

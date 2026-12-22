@@ -6,8 +6,10 @@ Verifica:
   - que el RemoteViews real del widget se infla, se ve y responde a los toques
     (mediante un host de depuración que solo existe en la build debug);
   - que las acciones del widget actualizan la carrera y persisten al matar la app;
+  - que las reglas de rombos bloquean x2/diosas cuando no corresponde y cuentan la espera solas;
+  - que un toque en Iniciar archiva la carrera y empieza otra (sin confirmación);
   - que el resumen, el mapa, el diálogo de turno, el historial y la guía se abren;
-  - que el doble toque de Iniciar archiva la carrera y empieza otra.
+  - que el widget flotante aplica fondo translúcido y tamaños Pequeño/Mediano/Grande.
 
 Las capturas quedan en docs/verificacion/smoke/ y se suben como artefacto del CI.
 """
@@ -217,6 +219,18 @@ def read_prefs() -> dict:
     return result
 
 
+def read_floating_prefs() -> dict:
+    raw = adb("shell", "run-as", PKG, "cat", "shared_prefs/revisora_floating.xml", check=False, timeout=20)
+    if not raw.strip().startswith("<"):
+        return {}
+    root = ET.fromstring(raw)
+    result = {}
+    for item in root:
+        name = item.get("name") or ""
+        result[name] = item.text if item.text is not None else (item.get("value") or "")
+    return result
+
+
 def parse_current(prefs: dict):
     raw = prefs.get("current_run", "")
     if not raw:
@@ -300,11 +314,11 @@ def floating_button_centers(frame, density: float):
     return xs, row1, row2
 
 
-def floating_header_controls(frame, density: float):
+def floating_header_controls(frame, density: float, scale: float = 1.0):
     x, y, width, height = frame
-    header_center = int(y + dp(7, density) + (height - dp(115, density)) / 2.0)
-    collapse = (int(x + width - dp(57, density)), header_center)
-    close = (int(x + width - dp(23, density)), header_center)
+    header_center = int(y + dp(7 * scale, density) + (height - dp(115 * scale, density)) / 2.0)
+    collapse = (int(x + width - dp(57 * scale, density)), header_center)
+    close = (int(x + width - dp(23 * scale, density)), header_center)
     return collapse, close
 
 
@@ -472,16 +486,13 @@ def main() -> int:
         wait_for("SIN CARRERAS GUARDADAS")
         screenshot("12-historial-vacio.png")
 
-        # 7. Reinicio desde la app (con confirmación): archiva la carrera.
+        # 7. Reinicio desde la app: un solo toque archiva la carrera y empieza otra.
         tap("Carrera")
         wait_for("TURNO ACTUAL")
         tap_scrolling("Iniciar")
-        wait_for("¿Iniciar una nueva carrera?", timeout=20)
-        screenshot("13-confirmar-reinicio.png")
-        tap("Iniciar nueva")
         wait_scrolling("Marca lo que pasó en el turno 1", timeout=25)
         check_turn(1)
-        expect(len(history_runs(read_prefs())) == 1, "la carrera anterior quedó archivada")
+        expect(len(history_runs(read_prefs())) == 1, "un toque en Iniciar archivó la carrera anterior")
         screenshot("14-nueva-carrera.png")
 
         # 8. Historial con una carrera y detalle expandido.
@@ -503,25 +514,20 @@ def main() -> int:
         wait_scrolling("No hay que marcar nada", contains=True, timeout=45)
         screenshot("19-guia-espera.png")
 
-        # 10. Doble toque de Iniciar en el widget: archiva y empieza de nuevo.
+        # 10. Un toque en Iniciar desde el widget: archiva y empieza de nuevo.
         adb("shell", "am", "start", "-W", "-n", f"{PKG}/.debug.WidgetPreviewActivity")
         wait_for("Turno 1 / 78", timeout=25)
         wait_for(widget_summary(0, 0, 0, 0))
         tap("Turno +1")
         wait_for("Turno 2 / 78")
         wait_for(widget_summary(0, 0, 0, 0))
-        expect(len(history_runs(read_prefs())) == 1, "historial con 1 carrera antes del doble toque")
-        iniciar = find_node("Iniciar")
-        center = node_center(iniciar)
-        expect(center is not None, "botón Iniciar localizado")
-        adb("shell", "input", "tap", str(center[0]), str(center[1]))
-        time.sleep(0.35)
-        adb("shell", "input", "tap", str(center[0]), str(center[1]))
+        expect(len(history_runs(read_prefs())) == 1, "historial con 1 carrera antes de reiniciar")
+        tap("Iniciar")
         wait_for("Turno 1 / 78", timeout=20)
         wait_for(widget_summary(0, 0, 0, 0))
         prefs = read_prefs()
-        expect(parse_current(prefs)["turn"] == 1, "doble toque reinicia en turno 1")
-        expect(len(history_runs(prefs)) == 2, "el doble toque archivó la carrera anterior")
+        expect(parse_current(prefs)["turn"] == 1, "un toque reinicia en turno 1")
+        expect(len(history_runs(prefs)) == 2, "un toque en Iniciar archivó la carrera anterior")
         screenshot("20-widget-reinicio.png")
 
         # 11. Widget flotante real (overlay) sobre la app y sobre el inicio.
@@ -538,6 +544,12 @@ def main() -> int:
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
             time.sleep(0.8)
         wait_scrolling("WIDGET FLOTANTE", timeout=35)
+        wait_scrolling("Translúcido", timeout=20)
+        tap("Translúcido")
+        time.sleep(0.5)
+        expect(read_floating_prefs().get("ui_translucent") == "true",
+               "opción Translúcido guardada en los ajustes del widget")
+        screenshot("20b-ajustes-widget.png")
         wait_scrolling("Activar", timeout=20)
         tap("Activar")
         time.sleep(2.2)
@@ -616,7 +628,55 @@ def main() -> int:
                "el servicio flotante se detiene al cerrar")
         screenshot("26-flotante-cerrado.png")
 
-        log("SMOKE OK: app + widget + flotante + rombos + espera automática + historial + guía")
+        # 12. Tamaño del widget: Grande y Pequeño se aplican en vivo y se recuerdan.
+        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", "--activity-clear-top")
+        wait_for("Guía", timeout=35)
+        if not matching_nodes("WIDGET FLOTANTE"):
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            time.sleep(0.8)
+        wait_scrolling("WIDGET FLOTANTE", timeout=35)
+        wait_scrolling("Grande", timeout=20)
+        tap("Grande")
+        time.sleep(0.5)
+        expect(read_floating_prefs().get("ui_size") == "L", "tamaño Grande guardado")
+        tap("Activar")
+        time.sleep(2.4)
+        frame = overlay_frame()
+        expect(frame is not None, "panel Grande creado")
+        assert frame is not None
+        screen_width, _ = screen_size()
+        base_width = dp(320, density)
+        available = screen_width - dp(24, density)
+        large_scale = min(1.16, available / base_width)
+        expected_large = int(round(base_width * large_scale))
+        expect(abs(frame[2] - expected_large) <= 6 and frame[2] > base_width + dp(20, density),
+               f"panel Grande de {frame[2]} px (esperado ~{expected_large} px)")
+        screenshot("27-flotante-grande.png")
+        large_controls = floating_header_controls(frame, density, scale=frame[2] / base_width)
+        adb("shell", "input", "tap", str(large_controls[1][0]), str(large_controls[1][1]))
+        time.sleep(1.4)
+        expect(overlay_frame() is None, "panel Grande se cierra con ×")
+
+        wait_scrolling("Pequeño", timeout=25)
+        tap("Pequeño")
+        time.sleep(0.5)
+        expect(read_floating_prefs().get("ui_size") == "S", "tamaño Pequeño guardado")
+        tap("Activar")
+        time.sleep(2.4)
+        frame = overlay_frame()
+        expect(frame is not None, "panel Pequeño creado")
+        assert frame is not None
+        small_scale = min(0.86, available / base_width)
+        expected_small = int(round(base_width * small_scale))
+        expect(abs(frame[2] - expected_small) <= 6 and frame[2] < base_width - dp(20, density),
+               f"panel Pequeño de {frame[2]} px (esperado ~{expected_small} px)")
+        screenshot("28-flotante-pequeno.png")
+        small_controls = floating_header_controls(frame, density, scale=frame[2] / base_width)
+        adb("shell", "input", "tap", str(small_controls[1][0]), str(small_controls[1][1]))
+        time.sleep(1.4)
+        expect(overlay_frame() is None, "panel Pequeño se cierra con ×")
+
+        log("SMOKE OK: app + widget + flotante + rombos + espera automática + translúcido + tamaños + historial + guía")
         return 0
     except Exception as exc:  # noqa: BLE001
         log(f"FALLO: {exc}")

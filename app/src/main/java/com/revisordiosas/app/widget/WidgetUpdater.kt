@@ -78,7 +78,7 @@ object WidgetUpdater {
 
         val marks = current?.currentMarks
 
-        // Iniciar: destaca en violeta; con una carrera activa pide un segundo toque.
+        // Iniciar: destaca en violeta; un toque inicia o reinicia (archiva la anterior).
         styleButton(
             views = views,
             id = R.id.btn_start,

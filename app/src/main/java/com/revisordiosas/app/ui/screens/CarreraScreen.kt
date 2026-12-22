@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,12 +30,15 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.revisordiosas.app.R
+import com.revisordiosas.app.floating.FloatingSettings
+import com.revisordiosas.app.floating.FloatingSize
 import com.revisordiosas.app.model.DoubleSource
 import com.revisordiosas.app.model.Goddess
 import com.revisordiosas.app.model.Grandmasters
@@ -44,6 +49,7 @@ import com.revisordiosas.app.model.currentFragments
 import com.revisordiosas.app.model.stats
 import com.revisordiosas.app.ui.components.AppFooter
 import com.revisordiosas.app.ui.components.BulletRow
+import com.revisordiosas.app.ui.components.ChoiceChip
 import com.revisordiosas.app.ui.components.CompactButton
 import com.revisordiosas.app.ui.components.DiamondBadge
 import com.revisordiosas.app.ui.components.GlassCard
@@ -194,6 +200,9 @@ private fun FloatingWidgetCard(
     onEnable: () -> Unit,
     onDisable: () -> Unit,
 ) {
+    val context = LocalContext.current
+    remember(context) { FloatingSettings.init(context); true }
+    val appearance = FloatingSettings.state.collectAsState().value
     GlassCard(padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -224,9 +233,9 @@ private fun FloatingWidgetCard(
                 Spacer(Modifier.height(1.dp))
                 Text(
                     text = if (active) {
-                        "Arrástralo desde la cabecera; pulsa — para colapsarlo en un rombo."
+                        "Arrástralo desde la cabecera; pulsa — para colapsarlo. Ajusta fondo y tamaño abajo."
                     } else {
-                        "Pequeño, movible y colapsable. No ocupa toda la pantalla."
+                        "Elige fondo y tamaño aquí abajo. Se aplican al activar el widget."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = DiosaPalette.TextMuted,
@@ -239,6 +248,47 @@ private fun FloatingWidgetCard(
                 filled = !active,
                 accent = if (active) DiosaPalette.TextSecondary else DiosaPalette.Gold,
             )
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "FONDO",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
+                color = DiosaPalette.TextMuted,
+                modifier = Modifier.width(52.dp),
+            )
+            ChoiceChip(
+                label = "Sólido",
+                selected = !appearance.translucent,
+                onClick = { FloatingSettings.setTranslucent(context, false) },
+            )
+            ChoiceChip(
+                label = "Translúcido",
+                selected = appearance.translucent,
+                onClick = { FloatingSettings.setTranslucent(context, true) },
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "TAMAÑO",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
+                color = DiosaPalette.TextMuted,
+                modifier = Modifier.width(52.dp),
+            )
+            FloatingSize.entries.forEach { size ->
+                ChoiceChip(
+                    label = size.label,
+                    selected = appearance.size == size,
+                    onClick = { FloatingSettings.setSize(context, size) },
+                )
+            }
         }
     }
 }

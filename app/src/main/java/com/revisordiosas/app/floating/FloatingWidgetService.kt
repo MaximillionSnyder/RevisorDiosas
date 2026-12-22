@@ -26,7 +26,6 @@ import androidx.core.content.ContextCompat
 import com.revisordiosas.app.MainActivity
 import com.revisordiosas.app.R
 import com.revisordiosas.app.data.AppState
-import com.revisordiosas.app.data.StartConfirmation
 import com.revisordiosas.app.data.TrackerActions
 import com.revisordiosas.app.data.TrackerRepository
 import com.revisordiosas.app.model.DoubleSource
@@ -47,6 +46,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -79,29 +79,46 @@ class FloatingWidgetService : Service() {
     private var screenWidth = 0
     private var screenHeight = 0
     private var touchSlop = 0
+    private var panelScale = 1f
+    private var translucent = false
 
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         repo = TrackerRepository.get(this)
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        FloatingSettings.init(applicationContext)
         touchSlop = ViewConfiguration.get(this).scaledTouchSlop
         refreshScreenSize()
+        val appearance = FloatingSettings.state.value
+        panelScale = effectiveScale(appearance.size)
+        translucent = appearance.translucent
 
-        panelView = LayoutInflater.from(this).inflate(R.layout.floating_panel, null)
         bubbleView = LayoutInflater.from(this).inflate(R.layout.floating_bubble, null)
-        dragArea = panelView.findViewById(R.id.floating_drag_area)
         bubbleTurn = bubbleView.findViewById(R.id.txt_bubble_turn)
-
-        bindPanelActions()
-        bindPanelDrag()
         bindBubbleTouch()
+
+        createPanelView()
 
         _running.value = true
         scope.launch {
             repo.state.collect { state ->
                 currentState = state
                 render()
+            }
+        }
+        scope.launch {
+            FloatingSettings.state.collect { settings ->
+                val newScale = effectiveScale(settings.size)
+                val scaleChanged = abs(newScale - panelScale) > 0.001f
+                val transparencyChanged = settings.translucent != translucent
+                panelScale = newScale
+                translucent = settings.translucent
+                if (scaleChanged) {
+                    rebuildPanel()
+                } else if (transparencyChanged) {
+                    applyTranslucency()
+                }
             }
         }
     }
@@ -129,9 +146,13 @@ class FloatingWidgetService : Service() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         refreshScreenSize()
-        if (panelAdded) {
+        val newScale = effectiveScale(FloatingSettings.state.value.size)
+        if (abs(newScale - panelScale) > 0.001f) {
+            panelScale = newScale
+            rebuildPanel()
+        } else if (panelAdded) {
             panelParams?.let { params ->
-                params.width = panelWidth()
+                params.width = panelWidthPx()
                 params.x = clampX(params.x, panelView.width)
                 params.y = clampY(params.y, panelView.height)
                 runCatching { windowManager.updateViewLayout(panelView, params) }
@@ -169,7 +190,7 @@ class FloatingWidgetService : Service() {
         if (panelAdded) return
         removeBubble()
         val params = panelParams ?: newPanelParams().also { panelParams = it }
-        params.width = panelWidth()
+        params.width = panelWidthPx()
         params.x = clampX(params.x, panelView.width)
         params.y = clampY(params.y, panelView.height)
         try {
@@ -227,7 +248,7 @@ class FloatingWidgetService : Service() {
 
     private fun newPanelParams(): WindowManager.LayoutParams {
         val params = WindowManager.LayoutParams(
-            panelWidth(),
+            panelWidthPx(),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -257,7 +278,44 @@ class FloatingWidgetService : Service() {
         return params
     }
 
-    private fun panelWidth(): Int = min(dp(320), max(dp(240), screenWidth - dp(24)))
+    private fun effectiveScale(size: FloatingSize): Float {
+        val baseWidth = dp(320).coerceAtLeast(1)
+        val maxWidth = (screenWidth - dp(24)).coerceAtLeast(dp(200))
+        return size.scale
+            .coerceAtMost(maxWidth.toFloat() / baseWidth.toFloat())
+            .coerceAtLeast(0.55f)
+    }
+
+    private fun panelWidthPx(): Int = (dp(320) * panelScale).roundToInt()
+
+    /**
+     * Contexto con la densidad multiplicada por [scale] para inflar el panel:
+     * así se escalan a la vez anchos, altos, paddings y textos (sp/dp) sin
+     * duplicar layouts. La burbuja se infla con la densidad normal (58 dp fijos).
+     */
+    private fun scaledContext(scale: Float): Context {
+        if (abs(scale - 1f) < 0.001f) return this
+        val config = Configuration(resources.configuration)
+        config.densityDpi = (config.densityDpi * scale).roundToInt().coerceAtLeast(72)
+        return createConfigurationContext(config)
+    }
+
+    private fun createPanelView() {
+        panelView = LayoutInflater.from(scaledContext(panelScale)).inflate(R.layout.floating_panel, null)
+        dragArea = panelView.findViewById(R.id.floating_drag_area)
+        bindPanelActions()
+        bindPanelDrag()
+        render()
+    }
+
+    /** Recrea el panel con la nueva escala conservando posición y estado. */
+    private fun rebuildPanel() {
+        val wasAdded = panelAdded
+        removePanel()
+        createPanelView()
+        panelParams?.let { it.width = panelWidthPx() }
+        if (wasAdded) showPanel()
+    }
 
     private fun refreshScreenSize() {
         val metrics = resources.displayMetrics
@@ -281,8 +339,7 @@ class FloatingWidgetService : Service() {
 
     private fun bindPanelActions() {
         panelView.findViewById<View>(R.id.btn_start).setOnClickListener {
-            val result = StartConfirmation.request(this, repo)
-            showFeedback(result.feedback)
+            runAction { TrackerActions.startNewRun(repo) }
         }
         panelView.findViewById<View>(R.id.btn_next).setOnClickListener {
             runAction { TrackerActions.nextTurn(repo) }
@@ -315,7 +372,6 @@ class FloatingWidgetService : Service() {
     }
 
     private fun runAction(block: () -> String) {
-        StartConfirmation.clear(this)
         showFeedback(block())
     }
 
@@ -534,6 +590,31 @@ class FloatingWidgetService : Service() {
             current == null -> "Abrir widget flotante · sin carrera"
             else -> "Abrir widget flotante · turno ${current.turn} de 78"
         }
+        applyTranslucency()
+    }
+
+    /**
+     * Modo translúcido: el fondo del panel y los fondos de los botones bajan su
+     * opacidad para dejar ver el juego, mientras el texto sigue nítido. Se
+     * reaplica tras cada render porque los estilos cambian los backgrounds.
+     */
+    private fun applyTranslucency() {
+        val panelBgAlpha = if (translucent) 150 else 255
+        val controlAlpha = if (translucent) 205 else 255
+        setBackgroundAlpha(panelView, panelBgAlpha)
+        intArrayOf(
+            R.id.btn_start, R.id.btn_next, R.id.btn_double_training, R.id.btn_double_race,
+            R.id.btn_goddess_blue, R.id.btn_goddess_red, R.id.btn_goddess_yellow, R.id.btn_ready,
+            R.id.btn_collapse, R.id.btn_close,
+        ).forEach { id -> panelView.findViewById<View>(id)?.let { setBackgroundAlpha(it, controlAlpha) } }
+        setBackgroundAlpha(bubbleView, if (translucent) 215 else 255)
+    }
+
+    private fun setBackgroundAlpha(view: View, alpha: Int) {
+        val drawable = view.background ?: return
+        val mutated = drawable.mutate()
+        mutated.alpha = alpha
+        if (mutated !== drawable) view.background = mutated
     }
 
     private fun styleGoddessButton(

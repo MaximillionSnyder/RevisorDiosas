@@ -86,7 +86,6 @@ fun RevisoraApp() {
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var detailTurn by remember { mutableStateOf<Int?>(null) }
-    var showRestartDialog by remember { mutableStateOf(false) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
 
     val toast: (String) -> Unit = remember(context) {
@@ -146,13 +145,8 @@ fun RevisoraApp() {
     }
 
     fun startRun() {
-        val current = state.current
-        if (current != null && current.hasProgress() && !current.isAtFinal) {
-            showRestartDialog = true
-        } else {
-            detailTurn = null
-            toast(TrackerActions.startNewRun(repo))
-        }
+        detailTurn = null
+        toast(TrackerActions.startNewRun(repo))
     }
 
     BackHandler(enabled = tab != 0) { tab = 0 }
@@ -230,18 +224,6 @@ fun RevisoraApp() {
                 val saved = repo.setMarks(turnToEdit, marks)
                 detailTurn = null
                 toast(if (saved) "Turno $turnToEdit actualizado" else "No se pudo guardar el turno")
-            },
-        )
-    }
-
-    if (showRestartDialog) {
-        RestartRunDialog(
-            current = state.current,
-            onDismiss = { showRestartDialog = false },
-            onConfirm = {
-                showRestartDialog = false
-                detailTurn = null
-                toast(TrackerActions.startNewRun(repo))
             },
         )
     }
@@ -375,59 +357,6 @@ private fun AppBottomBar(
             }
         }
     }
-}
-
-@Composable
-private fun RestartRunDialog(
-    current: RunState?,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = DiosaPalette.Surface,
-        shape = RoundedCornerShape(28.dp),
-        icon = { DiamondBadge(DiosaPalette.Gold, 12.dp) },
-        title = {
-            Text(
-                text = "¿Iniciar una nueva carrera?",
-                style = MaterialTheme.typography.titleLarge,
-                color = DiosaPalette.TextPrimary,
-            )
-        },
-        text = {
-            Text(
-                text = "La carrera actual (turno ${current?.turn ?: 1} de 78) se guardará en el historial si tiene progreso. Después empezarás de nuevo en el turno 1.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = DiosaPalette.TextSecondary,
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = DiosaPalette.Gold,
-                    contentColor = DiosaPalette.Ink,
-                ),
-            ) {
-                Text(
-                    text = "Iniciar nueva",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = "Cancelar",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = DiosaPalette.TextSecondary,
-                )
-            }
-        },
-    )
 }
 
 @Composable

@@ -346,6 +346,41 @@ fun SecondaryButton(
     }
 }
 
+/** Chip compacto de selección única para ajustes (fondo, tamaño). */
+@Composable
+fun ChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    accent: Color = DiosaPalette.Gold,
+    enabled: Boolean = true,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = modifier
+            .height(36.dp)
+            .clip(shape)
+            .background(if (selected) accent else DiosaPalette.SurfaceInset)
+            .border(1.dp, if (selected) accent else DiosaPalette.OutlineSoft, shape)
+            .semantics {
+                this.selected = selected
+                stateDescription = if (selected) "Seleccionado" else "No seleccionado"
+            }
+            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 14.sp),
+            color = if (selected) DiosaPalette.Ink else DiosaPalette.TextSecondary,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+    }
+}
+
 /** Botón compacto para tarjetas y controles del widget flotante. */
 @Composable
 fun CompactButton(
