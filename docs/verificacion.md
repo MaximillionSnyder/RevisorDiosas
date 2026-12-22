@@ -10,13 +10,14 @@ Registro de lo comprobado, con qué herramienta y con qué resultado. La verific
 | Lint bloqueante (`lintDebug`) | GitHub Actions | ✅ |
 | Compilación debug + firma | GitHub Actions | ✅ |
 | Smoke en emulador Android 14: app, widget de inicio, reglas de rombos, esperas automáticas, Iniciar de un toque, fondo translúcido, tamaños Grande/Pequeño y widget flotante | GitHub Actions | ✅ |
-| Compilación release + firma persistente | GitHub Actions (tag `v1.2.0`) | PENDIENTE |
-| Publicación de APK release en GitHub Releases | GitHub Actions + GitHub Releases | PENDIENTE |
-| Instalación en POCO X6 Pro 5G | ADB inalámbrico | ⚠️ v1.0.0 se instaló y probó; v1.1.0 y v1.2.0 no se instalaron: el puerto ADB `44269` da «Connection refused». El usuario instala la v1.2.0 desde Descargas. |
+| Compilación release + firma persistente | GitHub Actions (tag `v1.2.0`) | ✅ |
+| Publicación de APK release en GitHub Releases | GitHub Actions + GitHub Releases | ✅ [v1.2.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.2.0) |
+| Instalación en POCO X6 Pro 5G | ADB inalámbrico / manual | ⚠️ v1.0.0 se instaló y probó; v1.1.0 y v1.2.0 no se instalaron por ADB: el puerto `44269` da «Connection refused». La v1.2.0 quedó copiada en Descargas del teléfono para que el usuario la instale. |
 
 - **Run de `main` con v1.2.0:** [51102202060](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51102202060) (commit `5e01692`) — build, 42 tests, lint y smoke en verde.
 - **Runs previos de la misma versión:** [51099133240](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51099133240) y [51100698552](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51100698552) fallaron en el smoke por un **ANR de Pixel Launcher** del emulador (no de la app): el diálogo del sistema tapaba la UI. Se corrigió la robustez del smoke en `2d70394` y `5e01692` (suprimir diálogos de error, esperar el arranque, reiniciar el launcher y cerrar ANRs del launcher).
-- **Run del tag `v1.2.0`:** PENDIENTE.
+- **Run del tag `v1.2.0`:** [51105257163](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51105257163) (commit `64d6243`) — build, 42 tests, lint, smoke y release firmada en verde; publicada el 2026-12-22 16:22:34 UTC.
+- **Run de `main` con la documentación final:** [51105250815](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51105250815) (commit `64d6243`) — build + smoke en verde.
 - **Releases anteriores:** [v1.1.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.1.0) (reglas de rombos) y [v1.0.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.0.0), firmadas con la misma clave.
 
 ## 2. Cambios verificados en v1.2.0
@@ -58,8 +59,8 @@ Workflow: [.github/workflows/android.yml](../.github/workflows/android.yml) — 
 | [51099133240](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51099133240) | `6673a6d` | push main | ❌ | Build, 42 tests y lint ✅. Smoke ❌: un diálogo «Pixel Launcher isn't responding» (ANR del launcher del emulador tras el arranque) tapaba la app. No era fallo de la app: la UI se veía correcta detrás. |
 | [51100698552](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51100698552) | `2d70394` | push main | ❌ | Se añadió cierre del diálogo ANR («Wait»), pero el launcher seguía sin responder y el diálogo reaparecía; el segundo +1 Turno no llegó a aplicarse. |
 | [51102202060](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51102202060) | `5e01692` | push main | ✅ | **Run de `main` de la v1.2.0:** build, 42 tests, lint y smoke completo en verde. Se suprimieron diálogos de error, se esperó el arranque, se reinició el launcher y se cerró el ANR del launcher si aparecía. |
-| PENDIENTE | PENDIENTE | push main (docs) | PENDIENTE | Documentación final. |
-| PENDIENTE | PENDIENTE | tag v1.2.0 | PENDIENTE | Build + smoke + release firmada. |
+| [51105250815](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51105250815) | `64d6243` | push main | ✅ | Documentación v1.2.0: build + smoke en verde. |
+| [51105257163](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51105257163) | `64d6243` | tag v1.2.0 | ✅ | Build + 42 tests + lint + smoke + **release v1.2.0** firmada y publicada. |
 
 Runs anteriores relevantes: [50823978999](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50823978999) (tag v1.1.0 ✅), [50821100855](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50821100855) (main v1.1.0 ✅), [50823973243](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/50823973243) (main docs v1.1.0 ✅). El historial completo de la v1.0.0 está en las notas de sus runs.
 
@@ -103,17 +104,36 @@ Capturas de referencia para la v1.2.0 en `docs/verificacion/capturas/`:
 
 ## 5. APK release v1.2.0
 
-PENDIENTE de completar tras el tag `v1.2.0`:
+| Dato | Valor |
+| --- | --- |
+| Release | [v1.2.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.2.0) |
+| Asset | [RevisoraDeDiosas-v1.2.0.apk](https://github.com/MaximillionSnyder/RevisorDiosas/releases/download/v1.2.0/RevisoraDeDiosas-v1.2.0.apk) |
+| Tamaño | 8,428,333 bytes (~8.0 MiB) |
+| SHA-256 | `533609a2b82249d19a0699c00e22deed5c5105c1d0e0c9d1fb5560dffb5bc7a1` |
+| Paquete / versión | `com.revisordiosas.app` · `versionName 1.2.0` · `versionCode 3` |
+| SDK | `minSdk 26` · `targetSdk 37` · `compileSdk 37` |
+| ABIs | `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` |
+| Firma | APK Signature Scheme v2 ✅ y v3 ✅ (v1 desactivado). RSA 2048. |
+| Certificado | `CN=RevisoraDeDiosas, OU=Personal, O=MaximillionSnyder, L=Lima, ST=Lima, C=PE` |
+| SHA-256 del certificado | `94:E9:F6:4B:86:60:48:28:29:52:FF:DE:2D:A7:13:27:85:08:78:95:83:28:98:BD:A9:71:A1:7E:9C:2A:7A:DD` |
+| Permisos | `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS` + permiso interno de receivers. **Sin `INTERNET`**, sin accesibilidad ni captura de pantalla. |
+| Componentes | `MainActivity`; `FloatingWidgetService` (`foregroundServiceType="specialUse"`); `TrackerWidgetProvider`; `provides-component: app-widget` |
+| Job de publicación | [run 51105257163](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51105257163), job «Firmar y publicar Release» ✅ |
+| Publicada | 2026-12-22 16:22:34 UTC |
+| Copia local | `entrega/RevisoraDeDiosas-v1.2.0.apk` (ignorada por git) |
+| Copia en el teléfono | `/sdcard/Download/RevisoraDeDiosas-v1.2.0.apk` (Descargas), mismo SHA-256; para instalación manual del usuario |
 
-- URL de la Release y del asset.
-- Tamaño, SHA-256, badging y permisos.
-- Firma V2/V3 y huella del certificado.
-- Run del tag y job de release.
-- Copia en `/sdcard/Download/RevisoraDeDiosas-v1.2.0.apk` para instalación manual.
+Verificaciones sobre el archivo descargado:
+
+- `sha256sum` coincide con el digest del asset en GitHub (`533609a2…bc7a1`) tanto en la copia local como en `/sdcard/Download`.
+- `apksigner verify --verbose --print-certs` → «Verifies», v2 y v3; huella del certificado igual a la clave persistente y a las releases anteriores.
+- `aapt2 dump badging` / `dump permissions` → paquete, versión 1.2.0 (versionCode 3), SDK, ABIs, permisos y componente de widget esperados.
+- Notas de la Release actualizadas a mano con las novedades, hashes y runs; el workflow queda actualizado para futuros tags.
+- **No instalada por ADB** (puerto rechazado); el APK está en Descargas para que el usuario lo instale sobre la v1.0.0/v1.1.0 sin perder datos.
 
 ## 6. Limitaciones de la verificación
 
-- La v1.2.0 se verificó en el emulador del CI y en las 42 pruebas unitarias, no en el POCO real (ADB no disponible). El APK release queda publicado y verificado en firma/metadatos.
+- La v1.2.0 se verificó en el emulador del CI y en las 42 pruebas unitarias, no en el POCO real (ADB no disponible). El APK release queda publicado, verificado en firma/metadatos y copiado en Descargas del teléfono para instalación manual.
 - El fondo translúcido y los tamaños se aplican solo al widget flotante; el widget de inicio opcional mantiene su fondo y el tamaño que le asigna el launcher.
 - El modo translúcido usa fondo del panel al ~59 %; sobre fondos muy claros del juego el contraste del texto del panel puede bajar. El modo Sólido está a un toque.
 - En pantallas estrechas, Grande se limita al ancho disponible; la burbuja colapsada mide siempre 58 dp.
