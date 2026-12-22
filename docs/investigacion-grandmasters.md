@@ -171,7 +171,7 @@ Kamigame y Game8 recomiendan usar la sabiduría pronto salvo excepciones concret
 | «Activación de diosa» | Tres botones de color; contador total y por diosa; registro del turno |
 | «Cuántos turnos tenemos lista la activación pero no la ejecutamos» | **Automático:** se cuentan los turnos en que la sabiduría está llena al empezar y no se activa; total, racha actual, espera más larga y episodios. El cuadrado «Lista sin usar» solo se ilumina e informa |
 | «Turnos incrementales» | Solo existe Turno +1; no se puede saltar ni retroceder; se detiene en 78; cada marca queda ligada a un número de turno |
-| «Un cuadrado para iniciar» | Botón Iniciar (en el widget flotante, el de inicio y la app): empieza en el turno 1; con una carrera en curso pide un segundo toque en menos de 5 s; la anterior se archiva en el historial |
+| «Un cuadrado para iniciar» | Botón Iniciar (en el widget flotante, el de inicio y la app): empieza en el turno 1 al instante con un solo toque; si hay una carrera en curso, se archiva en el historial y empieza la nueva sin confirmación |
 | «Cuántos turnos tenemos en ese escenario» | 78 turnos, mostrados en cabecera, barra de progreso, mapa, guía y pruebas unitarias |
 | «En algunas carreras nos dan 2 rombos» | Botón x2 Carrera; avisos de tope 7/8 en la guía y en el diálogo de Make Debut; explicación de carreras objetivo y metas de solo fans |
 
@@ -201,6 +201,15 @@ El usuario pidió que la app aplicara las reglas de fragmentos: «cuando despué
 - Los datos de v1.0.0 se migran: se conservan x2 y activaciones válidas, se descartan marcas manuales de «lista sin usar» y se recalculan las esperas.
 
 Esto sigue las fuentes: Latinuma («desde el turno 3, cada acción da uno», «con 7 ya no salen dobles y con 8 no sale ninguno»), GameTora (dobles, tope 7/8 y «no se pueden obtener más fragmentos hasta el turno siguiente» a absorber la sabiduría) y Game8 (carrera objetivo con 7/8). [Latinuma](https://latinuma.com/guia-escenarios.html) · [GameTora](https://gametora.com/umamusume/grand-masters)
+
+### Iniciar inmediato y apariencia del widget (pedido posterior)
+
+El usuario pidió que «cuando le das click a una opción se haga efectiva y no se espere que se haga click en otro botón después» y que el widget pudiera ser translúcido y de tamaño elegible.
+
+- **Iniciar inmediato:** se revisó el flujo. Las marcas (x2, diosas, Lista sin usar) ya se aplicaban al primer toque; el único que esperaba era Iniciar, que pedía un segundo toque en el widget y abría un diálogo de confirmación en la app. Se eliminaron ambos: un toque archiva la carrera actual en el historial y empieza la nueva en el turno 1. No se pierden datos porque la carrera anterior queda en el historial.
+- **Fondo translúcido:** opción `Sólido` / `Translúcido` en la tarjeta del widget. En translúcido se baja la opacidad del fondo del panel (~59 %) y de los fondos de los botones (~80 %), manteniendo el texto nítido; se ve el juego a través del panel.
+- **Tamaño:** presets `Pequeño` (0.86×), `Mediano` (1.0×) y `Grande` (1.16×) que escalan todo el panel (ancho, alto, cuadrados y texto) inflándolo con una densidad escalada; la burbuja colapsada sigue fija en 58 dp. En pantallas muy estrechas, Grande se limita al ancho disponible.
+- Ambos ajustes se guardan en `FloatingSettings` (`revisora_floating` SharedPreferences) y se aplican en vivo al servicio flotante mediante un `StateFlow`; también se reflejan en la guía.
 
 ### Por qué el registro es manual
 

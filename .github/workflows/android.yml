@@ -219,6 +219,8 @@ jobs:
 
           Incluye:
           - **Widget flotante** sobre el juego: panel compacto (no ocupa toda la pantalla) con Iniciar, Turno +1, x2 Entreno, x2 Carrera, las tres diosas y Lista sin usar. Se arrastra desde la cabecera, se colapsa en un rombo y se cierra con × o desde la notificación.
+          - **Apariencia del widget flotante:** Fondo Sólido o Translúcido y Tamaño Pequeño, Mediano o Grande, elegibles desde la tarjeta de la app, aplicados en vivo y recordados.
+          - **Todo al primer toque:** x2, diosas y Lista sin usar se aplican al instante; Iniciar archiva la carrera en curso y empieza otra sin doble toque ni diálogo de confirmación.
           - **Reglas de rombos:** 1 rombo por turno desde el turno 3, 2 con x2, tope de 8. La app bloquea x2 con 7–8 rombos y diosas antes de llenar la sabiduría, avisa del motivo, consume los 8 al activar y cuenta sola los turnos de «lista sin usar».
           - Widget de inicio 4×2 opcional con los mismos botones.
           - App con medidor de rombos, resumen de la carrera, mapa editable de 78 turnos, historial con promedios y guía de Grandmasters.

@@ -6,6 +6,8 @@ Bitácora personal para **Grandmasters** de *Umamusume: Pretty Derby*. El regist
 
 La app aplica las **reglas de rombos** del escenario: 1 rombo por turno desde el turno 3, 2 con x2, tope de 8. Cuando la sabiduría está llena bloquea más x2 y solo permite activar una diosa; al activarla consume los 8 y ese turno no suma rombos. Los turnos de «lista sin usar» se cuentan solos.
 
+El panel flotante se puede poner **translúcido** y elegir su **tamaño** (Pequeño, Mediano o Grande) desde la misma tarjeta de la app. Todas las opciones se aplican **al primer toque**: no hay dobles toques ni diálogos de confirmación; **Iniciar** archiva la carrera en curso en el historial y empieza otra al instante.
+
 > App personal, no oficial y sin afiliación con Cygames. Sin internet, sin cuentas y sin anuncios. Para el widget flotante Android pide permiso para mostrar sobre otras apps y un servicio en primer plano; todos los registros se quedan en el teléfono.
 
 ## Descargar e instalar
@@ -13,8 +15,8 @@ La app aplica las **reglas de rombos** del escenario: 1 rombo por turno desde el
 La APK la compila y publica **GitHub Actions**; no hace falta compilar en local.
 
 1. Entra en **[Releases](https://github.com/MaximillionSnyder/RevisorDiosas/releases/latest)** desde el teléfono.
-2. Descarga `RevisoraDeDiosas-v1.1.0.apk`.
-3. Ábrela y permite instalar desde esa fuente cuando Android lo pida. Es una build **release firmada** con la clave del proyecto; las próximas versiones se podrán instalar encima sin borrar tus datos. Si vienes de la v1.0.0, instálala encima: tus carreras se migran a las reglas de rombos (se conservan los x2 y las activaciones válidas y se recalculan las esperas).
+2. Descarga `RevisoraDeDiosas-v1.2.0.apk`.
+3. Ábrela y permite instalar desde esa fuente cuando Android lo pida. Es una build **release firmada** con la clave del proyecto; las próximas versiones se podrán instalar encima sin borrar tus datos. Si vienes de la v1.0.0 o v1.1.0, instálala encima: tus carreras se conservan y, si vienen de la v1.0.0, se migran a las reglas de rombos (se conservan los x2 y las activaciones válidas y se recalculan las esperas).
 4. Abre la app, pulsa **Activar** en la tarjeta **Widget flotante** y concede el permiso para **mostrar sobre otras apps** cuando Android lo pida. Al volver, el panel aparecerá flotando sobre lo que tengas abierto.
 5. Arrástralo desde la cabecera a la zona de la pantalla que quieras. Pulsa **—** para colapsarlo en un rombo de 58 dp y tócalo para abrirlo de nuevo; pulsa **×** (o «Cerrar» en la notificación) para apagarlo.
 
@@ -43,6 +45,19 @@ Así se ve el panel (el esquema es orientativo; el real usa el tema oscuro y los
 - El servicio en primer plano mantiene el panel vivo mientras juegas y muestra una notificación de baja prioridad con la acción **Cerrar**. Tocar la notificación abre la app.
 - Si cierras la app desde recientes, el widget puede seguir activo mientras el sistema mantenga el servicio; si se apaga, vuelve a pulsar **Activar** en la app.
 
+### Apariencia: translúcido y tamaño
+
+En la tarjeta **Widget flotante** de la pestaña Carrera, debajo de Activar/Ocultar, están los ajustes:
+
+| Ajuste | Opciones | Efecto |
+| --- | --- | --- |
+| **Fondo** | **Sólido** / **Translúcido** | En translúcido baja la opacidad del fondo del panel (~59 %) y de los fondos de los botones (~80 %), dejando ver el juego detrás; el texto y los resaltados siguen nítidos. |
+| **Tamaño** | **Pequeño** (0.86×) / **Mediano** (1.0×) / **Grande** (1.16×) | Escala todo el panel: ancho, alto, cuadrados y texto. Aproximadamente **275×139 dp**, **320×161 dp** y **371×187 dp** sobre la base de 320 dp de ancho. En pantallas muy estrechas, Grande se limita al ancho disponible con margen. |
+
+- Se aplican **al instante** si el widget flotante está activo y se recuerdan entre sesiones. Si aún no está activo, se aplican al pulsar Activar.
+- La **burbuja colapsada** (58 dp) y su posición no cambian con el tamaño; el tamaño afecta al panel abierto.
+- El widget de inicio 4×2 opcional no usa estos ajustes; su tamaño lo controla el launcher.
+
 ### Reglas de rombos que aplica la app
 
 | Regla del escenario | Cómo la aplica Revisora de Diosas |
@@ -58,7 +73,7 @@ Ejemplo sin x2: la barra se llena al final del turno 10. Si no activas, los turn
 
 | Cuadrado | Qué hace | Cómo se deshace |
 | --- | --- | --- |
-| **Iniciar** | Empieza una carrera nueva en el turno 1. Si ya hay una en curso, pide un **segundo toque en menos de 5 s** y archiva la anterior en el historial. Si la carrera ya llegó al turno 78, empieza una nueva directa. | — |
+| **Iniciar** | Empieza una carrera nueva en el turno 1 **al instante, con un solo toque**. Si ya hay una carrera en curso con progreso, se archiva primero en el historial y empieza la nueva; si la carrera llegó al turno 78, igual. No hay confirmación. | No se deshace; la carrera anterior queda en el historial |
 | **Turno +1** | Avanza exactamente un turno. No se puede saltar ni retroceder; se detiene en el 78. | No se deshace; se corrigen las marcas, no el turno |
 | **x2 Entreno** | Marca un doble de fragmentos de entrenamiento/amistad. Solo está disponible desde el turno 3 y con 6 rombos o menos. | Toca otra vez |
 | **x2 Carrera** | Marca un doble de una carrera objetivo. Misma regla de rombos. | Toca otra vez |
@@ -67,6 +82,7 @@ Ejemplo sin x2: la barra se llena al final del turno 10. Si no activas, los turn
 
 Detalles de comportamiento:
 
+- Todas las opciones (Iniciar, Turno +1, x2, diosas y Lista sin usar) se aplican con **un solo toque**; no hay doble toque ni diálogo de confirmación. La carrera anterior se conserva en el historial.
 - El widget actúa siempre sobre el **turno actual**. Las marcas se guardan al instante y sobreviven si se cierra la app o se reinicia el teléfono.
 - Un turno admite **un x2** y **una diosa** como máximo. El x2 puede convivir con una diosa cuando el turno se llena con ese x2.
 - Los botones bloqueados se ven apagados; si los tocas, el panel explica el motivo (por ejemplo, «Rombos llenos: activa o espera» o «Aún no hay 8 rombos (2/8)»).
@@ -83,8 +99,8 @@ Además del flotante, la app trae un widget de inicio clásico de 4×2 con los m
 
 <table>
   <tr>
-    <td align="center"><img src="docs/verificacion/capturas/flotante.png" width="270" alt="Widget flotante con 2 rombos y un x2"><br><sub>Widget flotante en acción: Rombos 2/8 y un x2</sub></td>
-    <td align="center"><img src="docs/verificacion/capturas/flotante-inicio.png" width="270" alt="Widget flotante flotando sobre otra app"><br><sub>Flotando sobre el inicio (emulador)</sub></td>
+    <td align="center"><img src="docs/verificacion/capturas/flotante.png" width="270" alt="Widget flotante translúcido con 2 rombos y un x2"><br><sub>Widget flotante translúcido en acción: Rombos 2/8 y un x2</sub></td>
+    <td align="center"><img src="docs/verificacion/capturas/ajustes.png" width="270" alt="Tarjeta del widget con los ajustes Fondo y Tamaño"><br><sub>Ajustes: Fondo (Sólido/Translúcido) y Tamaño</sub></td>
     <td align="center"><img src="docs/verificacion/capturas/flotante-burbuja.png" width="270" alt="Widget flotante colapsado en un rombo"><br><sub>Colapsado en el rombo de 58 dp</sub></td>
   </tr>
   <tr>
@@ -100,7 +116,7 @@ Tres pestañas:
 
 ### Carrera
 
-- **Widget flotante:** tarjeta con **Activar/Ocultar** y el estado del overlay. Al activarlo se pide el permiso de «mostrar sobre otras apps» si falta.
+- **Widget flotante:** tarjeta con **Activar/Ocultar**, el estado del overlay y los ajustes de **Fondo (Sólido/Translúcido)** y **Tamaño (Pequeño/Mediano/Grande)**. Al activarlo se pide el permiso de «mostrar sobre otras apps» si falta.
 - **Tarjeta de turno:** turno actual / 78, porcentaje, barra de progreso, año, fase, hito de hoy o próximo hito y marcas del turno actual.
 - **Acciones rápidas:** medidor de **rombos** (8 pips, `X/8` y explicación del estado), Iniciar, +1 Turno, x2 Entreno/Carrera/Otro, Diosa azul/roja/amarilla y estado automático de Lista sin usar. Es el mismo registro del widget, con x2 Otro incluido.
 - **Resumen:** turnos con doble x2, diosas activadas y turnos con la lista sin usar (automática). Debajo, el desglose por origen, por color de diosa y las esperas (racha actual, espera más larga y número de episodios). Avisa si la sabiduría lleva turnos lista sin usarse.
@@ -143,7 +159,7 @@ El detalle completo con enlaces y citas está en **[docs/investigacion-grandmast
 ## Cómo está construido
 
 - **Kotlin + Jetpack Compose (Material 3)** para la app; `minSdk 26`, `compileSdk 37`, `targetSdk 37`.
-- **Widget flotante:** `FloatingWidgetService` (servicio en primer plano) + `WindowManager` con `TYPE_APPLICATION_OVERLAY`, vistas XML compactas, arrastre por toque, colapso a burbuja, notificación con acción de cierre y recogida del `StateFlow` de la carrera.
+- **Widget flotante:** `FloatingWidgetService` (servicio en primer plano) + `WindowManager` con `TYPE_APPLICATION_OVERLAY`, vistas XML compactas, arrastre por toque, colapso a burbuja, notificación con acción de cierre y recogida del `StateFlow` de la carrera. La apariencia se guarda en `FloatingSettings` (`FloatingSettings.kt`): el tamaño se aplica inflando el panel con una densidad escalada (todo el layout escala a la vez) y el modo translúcido baja la opacidad de fondos; todo se actualiza en vivo.
 - **Widget de inicio opcional:** `RemoteViews` + `AppWidgetProvider`, sin Glance.
 - **StateFlow + SharedPreferences** como única fuente de verdad compartida entre app, widget flotante y widget de inicio. Cada mutación persiste con `commit` síncrono (para no perder un toque) y refresca los widgets.
 - Lógica de dominio pura y testeable en `app/src/main/java/com/revisordiosas/app/model/`: calendario, reglas de marcas, estadísticas y códec.
@@ -159,10 +175,10 @@ app/src/main/java/com/revisordiosas/app/
 │   └── RunCodec.kt                     # persistencia en texto plano
 ├── data/
 │   ├── TrackerRepository.kt            # SharedPreferences + StateFlow + historial
-│   ├── TrackerActions.kt               # acciones y mensajes compartidos
-│   └── StartConfirmation.kt            # doble toque de Iniciar (flotante + inicio)
+│   └── TrackerActions.kt               # acciones y mensajes compartidos
 ├── floating/
-│   └── FloatingWidgetService.kt        # overlay, arrastre, burbuja, notificación
+│   ├── FloatingSettings.kt             # fondo translúcido y tamaño persistentes
+│   └── FloatingWidgetService.kt        # overlay, escala, transparencia, arrastre, burbuja
 ├── widget/
 │   ├── TrackerWidgetProvider.kt        # receptor del widget de inicio
 │   └── WidgetUpdater.kt                # RemoteViews del widget 4×2
@@ -181,10 +197,10 @@ El workflow oficial es **[.github/workflows/android.yml](.github/workflows/andro
   1. Tests unitarios: `gradle :app:testDebugUnitTest`.
   2. Lint: `gradle :app:lintDebug` (bloqueante).
   3. Compilación: `gradle :app:assembleDebug` y verificación de firma con `apksigner`.
-  4. **Smoke test en emulador Android 14:** instala el APK, recorre la app, infla el RemoteViews real del widget de inicio, llena la sabiduría con x2, comprueba los bloqueos (diosa sin rombos, x2 con la barra llena), la activación, las esperas automáticas y el widget flotante; comprueba persistencia, mapa, diálogo, historial, guía y el reinicio con doble toque. Guarda capturas en el artefacto `revisora-de-diosas-smoke`.
+  4. **Smoke test en emulador Android 14:** instala el APK, recorre la app, infla el RemoteViews real del widget de inicio, llena la sabiduría con x2, comprueba los bloqueos (diosa sin rombos, x2 con la barra llena), la activación, las esperas automáticas y el widget flotante; activa el fondo translúcido, prueba tamaños Grande y Pequeño comprobando el ancho real de la ventana, y verifica que Iniciar reinicia con un solo toque; comprueba persistencia, mapa, diálogo, historial y guía. Guarda capturas en el artefacto `revisora-de-diosas-smoke`.
   5. Subida del APK debug como artefacto `revisora-de-diosas-debug-apk` y de los reportes si algo falla.
 - **Tag `v*`:** además comprueba que el tag coincide con `versionName`, descifra la clave de release desde los secretos, compila `assembleRelease`, verifica la firma con `apksigner`, sube el APK y publica una Release de GitHub con notas. El job de release depende del build y del smoke test.
-- Para publicar una versión: subir `versionCode`/`versionName` en `app/build.gradle.kts`, pasar el CI en `main`, crear el tag (`git tag v1.1.0 && git push origin v1.1.0`) y esperar a los jobs de build, smoke y release.
+- Para publicar una versión: subir `versionCode`/`versionName` en `app/build.gradle.kts`, pasar el CI en `main`, crear el tag (`git tag v1.2.0 && git push origin v1.2.0`) y esperar a los jobs de build, smoke y release.
 
 ### Firma y actualizaciones
 
@@ -205,9 +221,11 @@ La app se compila con JDK 17, Gradle 9.5.0, AGP 9.3.0, SDK de Android 37 y build
 - Algunos fabricantes (HyperOS/MIUI incluidos) añaden permisos extra de ventanas emergentes en segundo plano o autostart; si el panel desaparece al salir de la app, hay que activarlos en Ajustes.
 - La rotación con el panel abierto recoloca y limita la posición, pero el panel está pensado para usarse en vertical como el juego.
 - El widget de inicio 4×2 (opcional) se probó en el host de vista previa del CI y en la vista previa real del teléfono, pero no se dejó añadido al launcher en la prueba final; el widget flotante sí se probó en el launcher de HyperOS.
-- La **v1.0.0** se instaló y probó en un POCO X6 Pro 5G con Android 15 (instalación, permiso de overlay, botones, arrastre, burbuja, cierre y doble toque de Iniciar). La **v1.1.0** (reglas de rombos) se verificó en el emulador del CI; el teléfono no estaba accesible por ADB al publicarla. El detalle, hashes y capturas están en [docs/verificacion.md](docs/verificacion.md).
+- **Iniciar es inmediato:** un toque archiva la carrera actual en el historial y empieza otra; no hay confirmación. Si se pulsa por accidente, la anterior se recupera en el historial (no se pierde).
+- El fondo translúcido y los tamaños se aplican al **widget flotante**; el widget de inicio opcional mantiene su fondo y el tamaño que le da el launcher. La burbuja colapsada queda fija en 58 dp.
+- La **v1.0.0** se instaló y probó en un POCO X6 Pro 5G con Android 15 (instalación, permiso de overlay, botones, arrastre, burbuja, cierre y reinicio). La **v1.1.0** y la **v1.2.0** se verificaron en el emulador del CI; el teléfono no estaba accesible por ADB al publicarlas. El detalle, hashes y capturas están en [docs/verificacion.md](docs/verificacion.md).
 
-Posibles siguientes iteraciones: registrar el color de los fragmentos para predecir la sabiduría (1.º y 5.º); añadir el tercer fragmento de «Progenitors and Guides»; más tamaños/opacidad del panel flotante; exportar/compartir el resumen.
+Posibles siguientes iteraciones: registrar el color de los fragmentos para predecir la sabiduría (1.º y 5.º); añadir el tercer fragmento de «Progenitors and Guides»; niveles intermedios de opacidad; aplicar apariencia también al widget de inicio; exportar/compartir el resumen.
 
 ## Fuentes
 
