@@ -65,16 +65,39 @@ def screenshot(name: str) -> None:
     log(f"captura -> {path.relative_to(ROOT)}")
 
 
+def anr_wait_center(root: ET.Element):
+    """Si hay un diálogo «X isn't responding», devuelve el centro de Wait/Esperar."""
+    texts = [(node.get("text") or "") for node in root.iter("node")]
+    if not any("isn't responding" in t or "no responde" in t.lower() or "no está respondiendo" in t.lower() for t in texts):
+        return None
+    for node in root.iter("node"):
+        label = (node.get("text") or "").strip()
+        if label in ("Wait", "Esperar", "Esperar respuesta"):
+            center = node_center(node)
+            if center:
+                return center
+    return None
+
+
 def dump_ui() -> ET.Element:
     last_error = ""
-    for attempt in range(12):
+    for attempt in range(20):
         proc = run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], check=False, timeout=40)
         combined = (proc.stdout or "") + (proc.stderr or "")
         if "dumped" in combined.lower() or proc.returncode == 0:
             xml = adb("exec-out", "cat", "/sdcard/ui.xml", check=False, timeout=20)
             if xml.strip().startswith("<"):
                 try:
-                    return ET.fromstring(xml)
+                    root = ET.fromstring(xml)
+                    wait_center = anr_wait_center(root)
+                    if wait_center is not None:
+                        # ANR transitorio del launcher del emulador (p. ej. tras
+                        # el arranque en frío): pulsar «Wait» y seguir.
+                        log(f"ANR del sistema detectado; pulso Wait en {wait_center}")
+                        adb("shell", "input", "tap", str(wait_center[0]), str(wait_center[1]))
+                        time.sleep(1.2)
+                        continue
+                    return root
                 except ET.ParseError as exc:
                     last_error = f"XML inválido: {exc}"
             else:
