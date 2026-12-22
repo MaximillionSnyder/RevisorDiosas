@@ -65,14 +65,20 @@ def screenshot(name: str) -> None:
     log(f"captura -> {path.relative_to(ROOT)}")
 
 
-def anr_wait_center(root: ET.Element):
-    """Si hay un diálogo «X isn't responding», devuelve el centro de Wait/Esperar."""
+def anr_dismiss_center(root: ET.Element):
+    """Si hay un diálogo «X isn't responding», devuelve dónde pulsar para cerrarlo.
+
+    Para el launcher (ANR típico del arranque del emulador) se pulsa «Close app»
+    para que no vuelva a saltar; para el resto, «Wait».
+    """
     texts = [(node.get("text") or "") for node in root.iter("node")]
+    joined = " ".join(texts).lower()
     if not any("isn't responding" in t or "no responde" in t.lower() or "no está respondiendo" in t.lower() for t in texts):
         return None
+    is_launcher = "launcher" in joined
+    labels = ("Close app", "Cerrar app") if is_launcher else ("Wait", "Esperar", "Esperar respuesta")
     for node in root.iter("node"):
-        label = (node.get("text") or "").strip()
-        if label in ("Wait", "Esperar", "Esperar respuesta"):
+        if (node.get("text") or "").strip() in labels:
             center = node_center(node)
             if center:
                 return center
@@ -89,13 +95,13 @@ def dump_ui() -> ET.Element:
             if xml.strip().startswith("<"):
                 try:
                     root = ET.fromstring(xml)
-                    wait_center = anr_wait_center(root)
+                    wait_center = anr_dismiss_center(root)
                     if wait_center is not None:
                         # ANR transitorio del launcher del emulador (p. ej. tras
-                        # el arranque en frío): pulsar «Wait» y seguir.
-                        log(f"ANR del sistema detectado; pulso Wait en {wait_center}")
+                        # el arranque en frío): cerrarlo y seguir.
+                        log(f"ANR del sistema detectado; pulso en {wait_center}")
                         adb("shell", "input", "tap", str(wait_center[0]), str(wait_center[1]))
-                        time.sleep(1.2)
+                        time.sleep(1.5)
                         continue
                     return root
                 except ET.ParseError as exc:
@@ -352,6 +358,18 @@ def main() -> int:
         adb("shell", "settings", "put", "global", "window_animation_scale", "0")
         adb("shell", "settings", "put", "global", "transition_animation_scale", "0")
         adb("shell", "settings", "put", "global", "animator_duration_scale", "0")
+        # Evitar que un ANR del launcher (frecuente en el arranque en frío del
+        # emulador) tape la app con diálogos del sistema.
+        adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+        adb("shell", "settings", "put", "secure", "anr_show_background", "0", check=False)
+        for _ in range(20):
+            if adb("shell", "getprop", "sys.boot_completed", check=False).strip() == "1":
+                break
+            time.sleep(1)
+        time.sleep(3)
+        # Si el launcher quedó atascado en el arranque, se reinicia al pulsar Home.
+        for launcher_pkg in ("com.google.android.apps.nexuslauncher", "com.android.launcher3"):
+            adb("shell", "am", "force-stop", launcher_pkg, check=False)
         adb("install", "-r", str(APK))
 
         # 1. App vacía.
