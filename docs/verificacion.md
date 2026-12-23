@@ -10,13 +10,13 @@ Registro de lo comprobado, con qué herramienta y con qué resultado. La verific
 | Lint bloqueante (`lintDebug`) | GitHub Actions | ✅ |
 | Compilación debug + firma | GitHub Actions | ✅ |
 | Smoke en emulador Android 14: app, widget de inicio, reglas de rombos, **avance automático** al marcar x2/diosa, pausa del x2 que llena con 6 rombos, Iniciar de un toque, fondo translúcido, tamaños, widget flotante, historial y guía | GitHub Actions | ✅ |
-| Compilación release + firma persistente | GitHub Actions (tag `v1.3.0`) | PENDIENTE |
-| Publicación de APK release en GitHub Releases | GitHub Actions + GitHub Releases | PENDIENTE |
+| Compilación release + firma persistente | GitHub Actions (tag `v1.3.0`) | ✅ |
+| Publicación de APK release en GitHub Releases | GitHub Actions + GitHub Releases | ✅ [v1.3.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.3.0) |
 | Instalación en POCO X6 Pro 5G | ADB inalámbrico / manual | ⚠️ v1.0.0 se instaló y probó; v1.1.0+ no se instalaron por ADB (puerto `44269` rechazando conexión). Los APK se copian en Descargas para instalación manual del usuario. |
 
 - **Run de `main` con v1.3.0:** [51425378473](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51425378473) (commit `7f2ad54`) — build, 46 tests, lint y smoke en verde.
-- **Run del tag `v1.3.0`:** PENDIENTE.
-- **Run de `main` con la documentación final:** PENDIENTE.
+- **Run del tag `v1.3.0`:** [51427870738](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51427870738) (commit `5eb60e8`) — build, 46 tests, lint, smoke y release firmada en verde; publicada el 2026-12-23 20:24:56 UTC.
+- **Run de `main` con la documentación final:** [51427862638](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51427862638) (commit `5eb60e8`) — build + smoke en verde.
 - **Releases anteriores:** [v1.2.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.2.0), [v1.1.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.1.0) y [v1.0.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.0.0), firmadas con la misma clave persistente.
 
 ## 2. Cambios verificados en v1.3.0
@@ -58,8 +58,8 @@ Workflow: [.github/workflows/android.yml](../.github/workflows/android.yml) — 
 | Run | Commit | Evento | Resultado | Nota |
 | --- | --- | --- | --- | --- |
 | [51425378473](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51425378473) | `7f2ad54` | push main | ✅ | **Run de `main` de la v1.3.0:** build, 46 tests, lint y smoke completo con avance automático, pausa del x2 con 6 rombos, reglas, apariencia y tamaños. |
-| PENDIENTE | PENDIENTE | push main (docs) | PENDIENTE | Documentación final v1.3.0. |
-| PENDIENTE | PENDIENTE | tag v1.3.0 | PENDIENTE | Build + smoke + release firmada v1.3.0. |
+| [51427862638](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51427862638) | `5eb60e8` | push main | ✅ | Documentación final v1.3.0: build + smoke en verde. |
+| [51427870738](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51427870738) | `5eb60e8` | tag v1.3.0 | ✅ | Build + 46 tests + lint + smoke + **release v1.3.0** firmada y publicada. |
 
 Runs anteriores: [51102202060](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51102202060) (main v1.2.0 ✅), [51105257163](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51105257163) (tag v1.2.0 ✅), [51105250815](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51105250815) (main docs v1.2.0 ✅), [51108742128](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51108742128) (main docs v1.2.0 ✅). Los dos intentos previos de v1.2.0 fallaron por ANRs del Pixel Launcher del emulador, ajenos a la app ([51099133240](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51099133240), [51100698552](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51100698552)).
 
@@ -104,17 +104,36 @@ Capturas de referencia en `docs/verificacion/capturas/` (v1.2.0): `flotante.png`
 
 ## 5. APK release v1.3.0
 
-PENDIENTE de completar tras el tag `v1.3.0`:
+| Dato | Valor |
+| --- | --- |
+| Release | [v1.3.0](https://github.com/MaximillionSnyder/RevisorDiosas/releases/tag/v1.3.0) |
+| Asset | [RevisoraDeDiosas-v1.3.0.apk](https://github.com/MaximillionSnyder/RevisorDiosas/releases/download/v1.3.0/RevisoraDeDiosas-v1.3.0.apk) |
+| Tamaño | 8,428,337 bytes (~8.0 MiB) |
+| SHA-256 | `e7b543b91d624ae2b70ce9fa704af0163c06ac3039a68bf7063f65b3ca69547c` |
+| Paquete / versión | `com.revisordiosas.app` · `versionName 1.3.0` · `versionCode 4` |
+| SDK | `minSdk 26` · `targetSdk 37` · `compileSdk 37` |
+| ABIs | `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` |
+| Firma | APK Signature Scheme v2 ✅ y v3 ✅ (v1 desactivado). RSA 2048. |
+| Certificado | `CN=RevisoraDeDiosas, OU=Personal, O=MaximillionSnyder, L=Lima, ST=Lima, C=PE` |
+| SHA-256 del certificado | `94:E9:F6:4B:86:60:48:28:29:52:FF:DE:2D:A7:13:27:85:08:78:95:83:28:98:BD:A9:71:A1:7E:9C:2A:7A:DD` |
+| Permisos | `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS` + permiso interno de receivers. **Sin `INTERNET`**, sin accesibilidad ni captura de pantalla. |
+| Componentes | `MainActivity`; `FloatingWidgetService` (`foregroundServiceType="specialUse"`); `TrackerWidgetProvider`; `provides-component: app-widget` |
+| Job de publicación | [run 51427870738](https://github.com/MaximillionSnyder/RevisorDiosas/actions/runs/51427870738), job «Firmar y publicar Release» ✅ |
+| Publicada | 2026-12-23 20:24:56 UTC |
+| Copia local | `entrega/RevisoraDeDiosas-v1.3.0.apk` (ignorada por git) |
+| Copia en el teléfono | `/sdcard/Download/RevisoraDeDiosas-v1.3.0.apk` (Descargas), mismo SHA-256; para instalación manual del usuario |
 
-- URL de la Release y del asset.
-- Tamaño, SHA-256, badging y permisos.
-- Firma V2/V3 y huella del certificado.
-- Run del tag y job de release.
-- Copia en `/sdcard/Download/RevisoraDeDiosas-v1.3.0.apk`.
+Verificaciones sobre el archivo descargado:
+
+- `sha256sum` coincide con el digest del asset en GitHub (`e7b543b9…547c`) tanto en la copia local como en `/sdcard/Download`.
+- `apksigner verify --verbose --print-certs` → «Verifies», v2 y v3; huella del certificado igual a la clave persistente y a las releases anteriores.
+- `aapt2 dump badging` / `dump permissions` → paquete, versión 1.3.0 (versionCode 4), SDK, ABIs, permisos y componente de widget esperados.
+- Notas de la Release actualizadas a mano con las novedades, hashes y runs; el workflow queda actualizado para futuros tags.
+- **No instalada por ADB** (puerto rechazado); el APK está en Descargas para que el usuario lo instale encima de la versión que tenga sin perder datos.
 
 ## 6. Limitaciones de la verificación
 
-- La v1.3.0 se verificó en el emulador del CI y en las 46 pruebas unitarias, no en el POCO real (ADB no disponible). El APK release queda publicado y verificado en firma/metadatos, y copiado en Descargas para instalación manual.
+- La v1.3.0 se verificó en el emulador del CI y en las 46 pruebas unitarias, no en el POCO real (ADB no disponible). El APK release queda publicado, verificado en firma/metadatos y copiado en Descargas para instalación manual.
 - **Avance automático:** no aplica en turnos de espera sin opción marcada, en la Lista sin usar, en la edición del mapa ni en el turno 78. En el x2 que llena la sabiduría con 6 rombos la app se detiene a propósito para permitir el combo x2 + diosa o dejar esperando con Turno +1.
 - El fondo translúcido y los tamaños se aplican solo al widget flotante; el widget de inicio opcional mantiene su fondo y el tamaño que le asigna el launcher. El modo translúcido usa fondo del panel al ~59 %; sobre fondos muy claros del juego el contraste del texto puede bajar (el modo Sólido está a un toque). La burbuja colapsada mide siempre 58 dp.
 - Iniciar es inmediato: archiva la carrera anterior en el historial; un toque accidental no borra datos.
