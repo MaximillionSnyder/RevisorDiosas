@@ -256,6 +256,49 @@ class FragmentRulesTest {
     }
 
     @Test
+    fun `auto avanza tras marcar un x2 normal`() {
+        val marked = run(3).toggleDouble(DoubleSource.TRAINING)
+        val advanced = marked.autoAdvanceAfterMark()
+        assertEquals(4, advanced.turn)
+        assertEquals(marked.marks, advanced.marks)
+        assertEquals(TurnMarks(doubleSource = DoubleSource.TRAINING), advanced.marksAt(3))
+    }
+
+    @Test
+    fun `auto se detiene si el x2 llena la sabiduria y queda diosa opcional`() {
+        val base = run(
+            turn = 6,
+            marks = mapOf(
+                3 to TurnMarks(doubleSource = DoubleSource.RACE),
+                4 to TurnMarks(doubleSource = DoubleSource.RACE),
+                5 to TurnMarks(doubleSource = DoubleSource.RACE),
+            ),
+        )
+        val filled = base.toggleDouble(DoubleSource.RACE)
+        assertTrue(filled.currentFragments().canActivate)
+        assertFalse(filled.currentFragments().activation)
+        assertEquals(6, filled.autoAdvanceAfterMark().turn)
+
+        // Si el usuario elige una diosa, el combo queda completo y avanza.
+        val activated = filled.toggleGoddess(Goddess.RED)
+        assertEquals(7, activated.autoAdvanceAfterMark().turn)
+    }
+
+    @Test
+    fun `auto avanza al activar una diosa con la sabiduria llena`() {
+        val activated = run(11).toggleGoddess(Goddess.BLUE)
+        assertTrue(activated.currentFragments().activation)
+        assertEquals(12, activated.autoAdvanceAfterMark().turn)
+    }
+
+    @Test
+    fun `auto no avanza en el turno final`() {
+        val activated = run(78).toggleGoddess(Goddess.YELLOW)
+        assertEquals(78, activated.autoAdvanceAfterMark().turn)
+        assertEquals(78, run(78).autoAdvanceAfterMark().turn)
+    }
+
+    @Test
     fun `firstRuleViolation senala el primer turno invalido`() {
         val invalidDiosa = run(
             turn = 5,

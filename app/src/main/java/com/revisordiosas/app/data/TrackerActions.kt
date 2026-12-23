@@ -3,6 +3,7 @@ package com.revisordiosas.app.data
 import com.revisordiosas.app.model.DoubleSource
 import com.revisordiosas.app.model.Goddess
 import com.revisordiosas.app.model.Grandmasters
+import com.revisordiosas.app.model.autoAdvanceAfterMark
 import com.revisordiosas.app.model.currentFragments
 
 /**
@@ -41,15 +42,23 @@ object TrackerActions {
         val afterState = repo.state.value.current ?: current
         val afterMarks = afterState.currentMarks
         val afterInfo = afterState.currentFragments()
-        return when {
-            afterMarks.doubleSource == null && before == source && hadGoddess != null && afterMarks.goddess == null ->
-                "x2 deshecho · activación quitada"
-            afterMarks.doubleSource == null && before == source -> "${source.fullLabel} deshecho"
-            else -> {
-                val label = afterMarks.doubleSource?.fullLabel ?: source.fullLabel
-                "$label · rombos ${afterInfo.after}/8"
+        if (afterMarks.doubleSource == null && before == source) {
+            return when {
+                hadGoddess != null && afterMarks.goddess == null -> "x2 deshecho · activación quitada"
+                else -> "${source.fullLabel} deshecho"
             }
         }
+        val label = afterMarks.doubleSource?.fullLabel ?: source.fullLabel
+        val pendingActivation = afterInfo.canActivate && !afterInfo.activation
+        if (pendingActivation) {
+            return if (afterState.isAtFinal) {
+                "$label · 8/8 · activa diosa o Iniciar"
+            } else {
+                "$label · 8/8 · activa diosa o +1"
+            }
+        }
+        val finalTurn = advanceIfNeeded(repo, afterState)
+        return "$label · turno $finalTurn"
     }
 
     fun toggleGoddess(repo: TrackerRepository, goddess: Goddess): String {
@@ -67,11 +76,22 @@ object TrackerActions {
         repo.toggleGoddess(goddess)
         val afterState = repo.state.value.current ?: current
         val after = afterState.currentMarks.goddess
-        return when {
-            after == null -> "${goddess.fullLabel} deshecha"
-            before == goddess -> "${goddess.fullLabel} deshecha"
-            else -> "${after.fullLabel} activada · rombos ${afterState.currentFragments().after}/8"
+        if (after == null) return "${goddess.fullLabel} deshecha"
+        val finalTurn = advanceIfNeeded(repo, afterState)
+        return "${after.fullLabel} activada · turno $finalTurn"
+    }
+
+    /**
+     * Marcar una opción normalmente avanza sola al siguiente turno. Devuelve
+     * el turno en el que queda la carrera (el mismo si era la final, o si el
+     * x2 llenó la sabiduría y queda una diosa opcional por elegir).
+     */
+    private fun advanceIfNeeded(repo: TrackerRepository, afterState: com.revisordiosas.app.model.RunState): Int {
+        val auto = afterState.autoAdvanceAfterMark()
+        if (auto.turn > afterState.turn) {
+            repo.nextTurn()
         }
+        return repo.state.value.current?.turn ?: afterState.turn
     }
 
     /**

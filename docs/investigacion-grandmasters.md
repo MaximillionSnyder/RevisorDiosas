@@ -211,6 +211,16 @@ El usuario pidió que «cuando le das click a una opción se haga efectiva y no 
 - **Tamaño:** presets `Pequeño` (0.86×), `Mediano` (1.0×) y `Grande` (1.16×) que escalan todo el panel (ancho, alto, cuadrados y texto) inflándolo con una densidad escalada; la burbuja colapsada sigue fija en 58 dp. En pantallas muy estrechas, Grande se limita al ancho disponible.
 - Ambos ajustes se guardan en `FloatingSettings` (`revisora_floating` SharedPreferences) y se aplican en vivo al servicio flotante mediante un `StateFlow`; también se reflejan en la guía.
 
+### Avance automático al marcar (pedido posterior)
+
+El usuario pidió que al pulsar una diosa, x2 Carrera o x2 Entreno no hubiera que pulsar además «Turno +1»: «si ya estoy escogiendo una opción no necesite hacerle click a turno».
+
+- Marcar un **x2** o una **diosa** aplica la marca y **avanza automáticamente** al siguiente turno en app, widget de inicio y widget flotante (`TrackerActions` + `RunState.autoAdvanceAfterMark()`).
+- **Pausa necesaria:** si el x2 deja la sabiduría llena (empiezas con 6 rombos), la app **no avanza**: permite activar una diosa en el mismo turno (combo x2 + diosa) o pulsar Turno +1 para dejarla esperando. Es la única forma de conservar el combo válido x2 + diosa del turno de llenado.
+- **Turno +1** sigue existiendo para: turnos de espera sin opción marcada, salir de la pausa anterior, y el turno final (donde no hay siguiente). Los turnos no se saltan ni retroceden.
+- **Lista sin usar** (automática) no avanza; el mapa (edición con Guardar turno) no avanza; **Iniciar** no avanza sino que archiva y empieza en el turno 1.
+- En el turno 78 no hay avance automático; la marca se guarda y luego Iniciar archiva la carrera.
+
 ### Por qué el registro es manual
 
 La app **no lee la pantalla del juego** ni usa accesibilidad o captura de pantalla. Eso evita permisos invasivos, consumo y fragilidad; el precio es que el usuario marca los eventos con los cuadrados del widget flotante. Es coherente con el pedido: «pequeños cuadrados para darle click y así informamos qué es lo que estamos haciendo».

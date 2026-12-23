@@ -258,7 +258,7 @@ fun GuiaScreen() {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "La cabecera muestra los rombos que llevas (Rombos X/8): con la barra llena los x2 se apagan y solo puedes activar una diosa; al activarla, ese turno no suma rombos y el siguiente empieza de 0. Arrástralo desde la cabecera para moverlo. Pulsa — para colapsarlo en un rombo de 58 dp; toca el rombo para volver a abrirlo. Pulsa × (o «Cerrar» en la notificación) para apagarlo.",
+                text = "La cabecera muestra los rombos que llevas (Rombos X/8): con la barra llena los x2 se apagan y solo puedes activar una diosa; al activarla, ese turno no suma rombos y el siguiente empieza de 0. Al marcar un x2 o una diosa la app avanza sola al siguiente turno (salvo el x2 que llena la sabiduría y te deja elegir diosa). Arrástralo desde la cabecera para moverlo. Pulsa — para colapsarlo en un rombo de 58 dp; toca el rombo para volver a abrirlo. Pulsa × (o «Cerrar» en la notificación) para apagarlo.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = DiosaPalette.TextSecondary,
             )
@@ -276,27 +276,32 @@ fun GuiaScreen() {
             )
             WidgetActionRow(
                 "Turno +1",
-                "Avanza al siguiente turno. Los turnos siempre son incrementales: no se puede saltar ni retroceder; al llegar al 78 se detiene.",
+                "Solo hace falta cuando no marcas ninguna opción (turno de espera) o cuando un x2 llena la sabiduría y decides no activar una diosa. Al marcar x2 o una diosa la app avanza sola al siguiente turno. Los turnos son incrementales: no se puede saltar ni retroceder; al llegar al 78 se detiene.",
                 DiosaPalette.Gold,
             )
             WidgetActionRow(
                 "x2 Entreno / x2 Carrera",
-                "Marcan que el turno actual tuvo un doble de fragmentos (2 rombos). Solo se pueden marcar desde el turno 3 y con 6 rombos o menos: con 7 ya no salen dobles y con 8 no se gana ninguno. La app los bloquea y te avisa; toca el mismo botón otra vez para deshacerlo.",
+                "Marcan que el turno actual tuvo un doble de fragmentos (2 rombos) y la app avanza sola al siguiente turno. Solo se pueden marcar desde el turno 3 y con 6 rombos o menos: con 7 ya no salen dobles y con 8 no se gana ninguno. Si el x2 llena la sabiduría (6 rombos), la app se queda en el turno: puedes activar una diosa o pulsar Turno +1 para dejarla esperando.",
                 DiosaPalette.Gold,
             )
             WidgetActionRow(
                 "Diosa azul / roja / amarilla",
-                "Registran qué sabiduría activaste. Solo se puede marcar una diosa cuando la sabiduría está llena (u queda llena con la acción de este turno). Tocar el mismo color otra vez deshace la activación; tocar otro color la cambia.",
+                "Registran qué sabiduría activaste y la app avanza sola al siguiente turno. Solo se puede marcar una diosa cuando la sabiduría está llena (u queda llena con la acción de este turno).",
                 DiosaPalette.Violet,
             )
             WidgetActionRow(
                 "Lista sin usar",
-                "Es automático: se ilumina cuando la sabiduría estaba llena al empezar el turno y no activaste una diosa. No se marca a mano; si lo tocas, te dice cuántos rombos llevas. Mientras esperas, los x2 siguen bloqueados.",
+                "Es automático: se ilumina cuando la sabiduría estaba llena al empezar el turno y no activaste una diosa. No se marca a mano; si lo tocas, solo informa y no avanza. Mientras esperas, los x2 siguen bloqueados y para pasar de turno usas Turno +1.",
                 DiosaPalette.Teal,
             )
             Spacer(Modifier.height(8.dp))
             NoticeBanner(
-                text = "«x2 Otro» (descanso, salida u otra carrera) se marca desde la app. En el mapa puedes corregir cualquier turno pasado, aunque el widget flotante solo actúa sobre el turno actual.",
+                text = "Avance automático: marcar un x2 o una diosa aplica la marca y pasa solo al siguiente turno. La única pausa es el x2 que llena la sabiduría con 6 rombos, porque aún puedes elegir activar una diosa en ese mismo turno o dejar la espera con Turno +1. En el turno 78 no hay siguiente: Iniciar archiva la carrera.",
+                accent = DiosaPalette.Gold,
+            )
+            Spacer(Modifier.height(8.dp))
+            NoticeBanner(
+                text = "«x2 Otro» (descanso, salida u otra carrera) se marca desde la app y sigue las mismas reglas, incluido el avance automático. En el mapa puedes corregir cualquier turno pasado, aunque el widget flotante solo actúa sobre el turno actual.",
                 accent = DiosaPalette.Violet,
             )
             Spacer(Modifier.height(10.dp))

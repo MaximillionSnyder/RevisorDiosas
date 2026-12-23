@@ -101,6 +101,24 @@ fun RunState.fragmentTimeline(): List<TurnFragments> {
 /** Estado de rombos del turno actual (incluye lo marcado en el turno). */
 fun RunState.currentFragments(): TurnFragments = fragmentTimeline().last()
 
+/**
+ * Decide si la carrera debe avanzar sola al siguiente turno después de marcar
+ * una opción (x2 o diosa) con éxito:
+ *
+ *  - avanza si la marca completó la decisión del turno;
+ *  - NO avanza si el x2 acaba de llenar la sabiduría y todavía se puede
+ *    activar una diosa en este mismo turno (así se conserva el combo
+ *    x2 + diosa cuando se empieza con 6 rombos); en ese caso el usuario
+ *    elige una diosa o pulsa Turno +1 para dejarla esperando;
+ *  - en el turno final (78) no hay siguiente turno.
+ */
+fun RunState.autoAdvanceAfterMark(): RunState {
+    if (isAtFinal) return this
+    val info = currentFragments()
+    val pendingActivation = info.canActivate && !info.activation
+    return if (pendingActivation) this else nextTurn()
+}
+
 /** Rombos con los que se empieza un turno (0..8). */
 fun RunState.fragmentsBefore(turn: Int): Int {
     if (turn <= 1) return 0
